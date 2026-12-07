@@ -3,4 +3,4 @@
 // window.ANIME_SITE={artManifest:'data/art-manifest.json',artBase:id=>`https://ani-img${id%3}.linxy.dev/${id}.webp`};
 window.ANIME_SITE={artManifest:'data/art-manifest.json',artBase:id=>`assets/cards/${id}.webp`};
 // 在线版地址，部署后填在这里，「关于」里会出现一行链接；留空则不显示。
-window.SITE_DEPLOY_URL='';
+window.SITE_DEPLOY_URL='https://binbilibili.github.io/ani-linxy-local/';

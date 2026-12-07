@@ -1,0 +1,11 @@
+# 本地草稿 / 备份，不进仓库
+_backup/
+_*.js
+_*.ps1
+_*.png
+frames/
+
+# 系统文件
+Thumbs.db
+.DS_Store
+desktop.ini

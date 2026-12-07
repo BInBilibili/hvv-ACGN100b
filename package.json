@@ -1,0 +1,10 @@
+{
+  "name": "ani-linxy-local",
+  "version": "1.0.0",
+  "private": true,
+  "description": "四万分之一 (ani.linxy.dev) 的本地完整副本：静态站 + 卡池数据 + 卡图",
+  "scripts": {
+    "start": "node server.js 8787",
+    "art": "node download-art.js"
+  }
+}

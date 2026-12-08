@@ -2546,7 +2546,7 @@ function finishPack(){
   save.draws++;trophyDay();
   collect(person);
   if(rest)for(const card of rest){const who=loadPerson(card.key);collect(who);revealQueue.push(who);}
-  else for(let n=1;n<total;n++){const who=drawFromPack(packKey,{...save.gacha},{index:n,size:total,best:Math.max(person.tier,...revealQueue.map(p=>p.tier))});collect(who);revealQueue.push(who);}
+  else for(let n=1;n<total;n++){const who=drawFromPack(packKey,n);collect(who);revealQueue.push(who);}
   revealTotal=1+revealQueue.length;
   if(save.packs[packKey]){save.packs[packKey]--;if(!save.packs[packKey]){delete save.packs[packKey];save.currentPack=ownedPacks()[0]??'base:1';}}
   save.pending=null;
@@ -3371,7 +3371,7 @@ tenModeButton.addEventListener('click',event=>{
 // 十连 of the pack on top: with ten or more of it up, one tap opens ten of them in the ten-pull show (逐张 does not
 // apply). Any pack of 1, 3 or 5 cards (not a name pack, which needs a typed name, nor a 10-card pack, a ten-pull
 // already); ten 3- or 5-card packs give 30 or 50 cards. Each pack is still its own pack, as if the ten were opened one
-// by one: its own draw against the pity counters as they stand then (so no ten-pull SSR rule), exp, level-ups and
+// by one: its own draw at the odds of the level then, exp, level-ups and
 // chests (none for a 星辰 pack), 星辰 for a duplicate, the per-pack trophy counts. Its exp lands pack by pack, so a level
 // reached on one already raises the odds of the next. The pack already drawn (left half torn, or parked and kept) is
 // the first of the ten, so no card is drawn twice. All ten are settled in the save before the tear plays: a reload
@@ -3421,7 +3421,7 @@ baseTenButton.addEventListener('click',event=>{event.stopPropagation();sfx('nav'
 
 /* ---------- 连开: many packs in one go ----------
    Every card is drawn and settled in the save first, pack by pack, as if each pack were torn by hand: its own draw
-   against the pity counters as they stand then (a ten-card pack keeps its SSR rule), 星辰 for a duplicate, exp, level-ups
+   at the odds of the level then, 星辰 for a duplicate, exp, level-ups
    and chests (none for a 星辰 pack), the per-pack trophy counts. A level reached on one pack already raises the odds of
    the next. A reload during the show loses only the show. The show is the ten-pull grid played fast, ten cards at a
    time; 停止 or the last group leads to the summary; the level-up window and the trophies wait for home.
@@ -3456,7 +3456,7 @@ function startMulti(limit){
   for(const key of multiPacks()){
     let left=Math.min(shownCount(key),limit-sum.packs);
     if(left<=0)break;
-    if(save.parked?.[key])delete save.parked[key]; // a parked pre-drawn pack is drawn again (no pity paid twice)
+    if(save.parked?.[key])delete save.parked[key]; // a parked pre-drawn pack is drawn again here
     for(;left>0;left--){
       let people;
       if(pending&&save.pending&&(save.pending.pack??BASE_PACK)===key){ // the pack already drawn (left half torn) comes first
@@ -3641,8 +3641,8 @@ function renderMarket(state=marketState()){
 }
 /* ---------- 星辰 shop: duplicates turn into 星辰, which buy ten-pulls and cards (ROUND2 §3, §3.5) ----------
    随机十连 and the three rotating 作品十连 at 100, 自选作品十连 (any work ten-pull candidate) at 150, and 指定兑换: one
-   card the player does not have, SR 150 / SSR 400 / UR 1,200. Cards bought with 星辰 give no exp; a ten-pull still moves
-   the pity counters, a card bought outright does not (anime-economy.js). */
+   card the player does not have, SR 150 / SSR 400 / UR 1,200. Cards bought with 星辰 give no exp; a ten-pull is a draw,
+   a card bought outright is not (anime-economy.js). */
 const SHOP_RANDOM='base:10',shopWorkKey=w=>'work:10:'+w;
 const price=cost=>`${STAR_ICON}${number(cost)}`;
 function renderStardust(){
@@ -3785,7 +3785,7 @@ function buyCard(button){
     button.classList.add('armed');button.textContent='确认兑换';sfx('tick');return;
   }
   save.stardust-=deal.cost;
-  E.collect(save,key,p.tier,{draw:false}); // not a draw: the pity counters stay; no exp
+  E.collect(save,key,p.tier); // no exp for what 星辰 buys
   (save.bought??=[]).push(key);
   storeSave();counters();sfx('claim');
   picker=null;dialog.close();

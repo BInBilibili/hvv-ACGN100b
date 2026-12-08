@@ -1198,9 +1198,6 @@ html.tab-layout #frame>main>section:not(#homeView){flex-shrink:0;padding-top:12p
 .dupe-count{position:absolute;z-index:3;right:12px;bottom:64px;padding:2px 7px;border-radius:99px;font-size:10.5px;font-weight:750;font-variant-numeric:tabular-nums;color:var(--stardust-ink);background:var(--stardust);pointer-events:none}
 .lu-row.reward{grid-template-columns:1fr auto;padding:10px 16px}
 .lu-row.reward .lu-a{text-align:left;font-size:14px}
-.pity-rows .odds-row{gap:8px}
-.pity-rows .odds-row span:not(.rarity){flex:1;font-size:12.5px;color:var(--ink)}
-.dialog-body .pity-rows .odds-row b{font-size:12.5px;white-space:nowrap}
 .dialog-body .odds+.odds-sub{margin-top:16px}
 .odds-lv .odds-row,.odds-head{display:grid;grid-template-columns:1fr 72px 56px;align-items:center}
 .odds-lv .odds-row .rarity{justify-self:start}

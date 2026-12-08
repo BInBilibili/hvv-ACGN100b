@@ -149,9 +149,9 @@ function createPool(data){
 
   // Any card of a tier from a list (duplicates are allowed: a card already owned turns into 星辰).
   const pickFrom=(list,rng)=>list.length?list[Math.floor(rng()*list.length)]:-1;
-  // Any card of a tier from a pack's tier lists; a pack with no card of that tier (a pity forcing a tier the pack lacks)
-  // gives one of its highest tier instead, so a pack never hands out a card from outside it. Only a pack with no cards at
-  // all falls back to the whole pool. Returns a card index.
+  // Any card of a tier from a pack's tier lists; a pack with no card of that tier gives one of its highest tier instead,
+  // so a pack never hands out a card from outside it. Only a pack with no cards at all falls back to the whole pool.
+  // Returns a card index.
   function pickIn(byTier,tier,rng){
     let i=pickFrom(byTier[tier],rng);
     if(i<0){const top=byTier.findLastIndex(list=>list.length>0);if(top>=0)i=pickFrom(byTier[top],rng);}

@@ -10,12 +10,13 @@
 
 // The odds rise with the level: fast early, slower later, towards a limit they never reach.
 // In percent, per tier: start + (limit - start) * (1 - e^(-k * (level - 1))) for SR / SSR / UR; R stays 30, N is the
-// rest. Level 1: N 56 / R 30 / SR 11 / SSR 2.5 / UR 0.5; limit: N 39 / R 30 / SR 17 / SSR 4 / UR 1.
-// (The cap used to be 20 / 8 / 3, reached at level ~300 with the pity counters. The pity is gone and the cap is lower,
-// so the start moved down with it, leaving SR, SSR and UR something to climb at every level.)
+// rest. Level 1: N 56 / R 30 / SR 11 / SSR 2.5 / UR 0.5; limit: N 48 / R 30 / SR 17 / SSR 4 / UR 1.
+// k = 0.008 stretches the climb: half of it at level ~88, 90% at ~289, 99% at ~577 (k = 0.0246 had 90% by level 95).
+// START and LIMIT must each sum to 100: the odds panel divides by the sum, so a leftover N (39 next to a 17/4/1 top end)
+// printed as 42.86% and the rest with decimals.
 const ODDS_START=Object.freeze([56,30,11,2.5,.5]);
-const ODDS_LIMIT=Object.freeze([39,30,17,4,1]);
-const ODDS_K=0.0246;
+const ODDS_LIMIT=Object.freeze([48,30,17,4,1]);
+const ODDS_K=0.008;
 function levelOdds(lv){
   const level=Number.isFinite(lv)&&lv>1?lv:1,f=-Math.expm1(-ODDS_K*(level-1));
   const odds=ODDS_START.map((start,t)=>t<2?start:start+(ODDS_LIMIT[t]-start)*f);

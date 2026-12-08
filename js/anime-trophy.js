@@ -45,7 +45,7 @@ const STEPS={
   blue:[[3,TW],[15,TB],[50,TP],[120,TO],[150,TX]],
   twin:[[1,TB],[5,TP],[15,TO],[24,TX]],
   hot:[[3,TW],[5,TB],[7,TP],[9,TO],[10,TX]],
-  // a run of packs with only N: the 10-draw SR pity ends every run at 9 packs, so the original 8/12/15/16 is fitted to 9
+  // a run of packs with only N: thresholds kept from the original, where the 10-draw SR pity ended every run at 9 packs
   dry:[[5,TB],[7,TP],[8,TO],[9,TX]],
   night:[[1,TB],[20,TP],[60,TO],[90,TX]],
   dawn:[[1,TB],[20,TP],[60,TO],[90,TX]],

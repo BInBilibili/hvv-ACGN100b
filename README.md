@@ -1,6 +1,6 @@
 # 四万分之一 · 本地完整副本
 
-**在线版：https://binbilibili.github.io/ani-linxy-local/**
+**在线版：https://binbilibili.github.io/hvv-ACGN100b/**
 
 `https://ani.linxy.dev/` 的离线镜像。原站是**纯静态站点**（Cloudflare Pages 托管），
 没有后端、没有账号系统，所谓「数据库」就是几个 JSON 文件，存档存在浏览器 localStorage 里。

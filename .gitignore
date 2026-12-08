@@ -4,6 +4,7 @@ _*.js
 _*.ps1
 _*.png
 _*.json
+_*.txt
 *-check.png
 frames/
 

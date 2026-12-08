@@ -3,6 +3,8 @@ _backup/
 _*.js
 _*.ps1
 _*.png
+_*.json
+*-check.png
 frames/
 
 # 系统文件

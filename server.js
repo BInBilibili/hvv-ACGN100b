@@ -3,7 +3,6 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
-const url = require('url');
 
 const ROOT = __dirname;
 const PORT = Number(process.argv[2] || process.env.PORT || 8787);
@@ -32,7 +31,7 @@ function send(res, code, body, headers = {}) {
 const server = http.createServer((req, res) => {
   let pathname;
   try {
-    pathname = decodeURIComponent(url.parse(req.url).pathname);
+    pathname = decodeURIComponent(new URL(req.url, 'http://' + (req.headers.host || 'localhost')).pathname);
   } catch {
     return send(res, 400, 'bad request');
   }

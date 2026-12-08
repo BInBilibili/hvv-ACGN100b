@@ -4894,14 +4894,12 @@ const paintAboutButton=()=>{
   button.innerHTML=icon('info');
   button.setAttribute('aria-label','关于');
 };
-const ABOUT_DEPLOY=String(window.SITE_DEPLOY_URL||'').trim(); // set in js/site-config.js after deploying
 const ABOUT_INFO={title:'说明',
     body:['<b>四万分之一</b>：把喜欢的二次元角色抽回家。卡池是 Bangumi 上的四万多个动画、游戏和书籍角色。',
       '开包、抽卡、图鉴、奖杯、市场和礼物都在浏览器里直接完成，不需要账号，也不连接服务器；卡片和进度都保存在这台设备上。',
       '市场每 5 分钟换一批货，基础包每 2 分钟可以领一次，礼物每天可以领 3 份。',
       '玩法来自 <a href="https://github.com/eric-thy/100bcards" target="_blank" rel="noopener">1000亿分之一</a>。',
       '角色资料与图片来自 Bangumi 番组计划。',
-      ...(ABOUT_DEPLOY?[`在线版：<a href="${safe(ABOUT_DEPLOY)}" target="_blank" rel="noopener">${safe(ABOUT_DEPLOY.replace(/^https?:\/\//,''))}</a>`]:[]),
       '这个版本的存档和原版分开保存，互不影响。']};
 function showAbout(){
   const info=ABOUT_INFO;

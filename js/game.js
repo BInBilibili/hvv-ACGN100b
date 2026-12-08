@@ -1135,14 +1135,6 @@ function validPack(keys){
 }
 const BASE_START=10;
 const SHOP_WORKS=3; // 作品十连 offers in the 星辰 shop, picked again with each shelf
-// The pity counters (anime-economy.js). A save from before them (round 1 kept the original's pity, pitySR and urPity)
-// starts every counter at 0; a player who already pulled a UR, or whose old UR pity was closed by one, is past the first UR.
-// `gifted` lists the cards that were not pulled (gifts and cards bought outright with 星辰).
-function readGacha(raw,keys,gifted){
-  const gifts=new Set(gifted);
-  const ownsUr=raw.urPity===-1||keys.some(key=>!gifts.has(key)&&ANIME.card(key)?.tier===4);
-  return E.readPity(raw.gacha,ownsUr);
-}
 // A save from the previous card pool (cards.json legacy): an old country pack becomes the work pack that held its
 // place, a work index follows its work (a merged work into the one it joined), and a pack of a work that is gone, or
 // too small for a pack now, becomes a base pack of the same size. Removed cards drop out by themselves (validKey).
@@ -1173,7 +1165,7 @@ function migratePool(raw){
 }
 const LEGACY_KINDS=new Set(AnimePool.COUNTRY_KEYS.flatMap(k=>[k,k+'Rare'])); // still count for the 尝鲜 trophy
 function load(){
-  const fresh={pool:ANIME.poolTag,keys:[],favorites:[],pending:null,draws:0,sound:true,guideSeen:false,packs:{'base:1':BASE_START},baseLimited:true,chests:0,gacha:E.newPity(),stardust:0,dupes:{},currentPack:'base:1',market:null,gifted:[],bought:[],shopPicks:[],pastLives:{},nameOverrides:{},freeUsed:[],giftDay:null,trophy:null,level:{lv:1,charge:0},parked:{},tenMode:'quick'};
+  const fresh={pool:ANIME.poolTag,keys:[],favorites:[],pending:null,draws:0,sound:true,guideSeen:false,packs:{'base:1':BASE_START},baseLimited:true,chests:0,stardust:0,dupes:{},currentPack:'base:1',market:null,gifted:[],bought:[],shopPicks:[],pastLives:{},nameOverrides:{},freeUsed:[],giftDay:null,trophy:null,level:{lv:1,charge:0},parked:{},tenMode:'quick'};
   try{
     const raw=JSON.parse(localStorage.getItem(STORE));
     if(!raw)return fresh;
@@ -1200,17 +1192,15 @@ function load(){
     // cards bought outright with 星辰, and the work ten-pulls whose last purchase was 自选 (再来十连 buys those again at that price)
     const bought=Array.isArray(raw.bought)?[...new Set(raw.bought.filter(key=>present.has(key)))]:[];
     const shopPicks=Array.isArray(raw.shopPicks)?[...new Set(raw.shopPicks.filter(key=>validPackKey(key)&&key.startsWith('work:10:')))].slice(0,200):[];
-    const gacha=readGacha(raw,keys,[...gifted,...bought]);
     const stardust=Number.isSafeInteger(raw.stardust)&&raw.stardust>=0?raw.stardust:0;
     const dupes=Object.fromEntries(Object.entries(raw.dupes&&typeof raw.dupes==='object'?raw.dupes:{}).filter(([key,n])=>present.has(key)&&Number.isSafeInteger(n)&&n>0));
     // a pre-drawn pack keeps all of its cards, so neither a reload nor a detour can redraw it
     const readPending=p=>validPack(p?.cards)?{cards:p.cards.slice(0,1),name:typeof p.name==='string'?p.name.slice(0,20):undefined,pack:validPackKey(p.pack)?p.pack:'base:1',
-      rest:Array.isArray(p.rest)&&p.rest.length<10&&p.rest.every(c=>c&&validPack([c.key])&&Number.isInteger(c.tier))?p.rest.map(c=>({key:c.key,tier:c.tier})):undefined,
-      pity:p.pity&&typeof p.pity==='object'?E.readPity(p.pity):undefined}:null; // pity: the counters the pack was drawn against
+      rest:Array.isArray(p.rest)&&p.rest.length<10&&p.rest.every(c=>c&&validPack([c.key])&&Number.isInteger(c.tier))?p.rest.map(c=>({key:c.key,tier:c.tier})):undefined}:null;
     let pending=readPending(raw.pending);
     const parked=Object.fromEntries(Object.entries(raw.parked&&typeof raw.parked==='object'?raw.parked:{}).filter(([k])=>validPackKey(k)).map(([k,p])=>[k,readPending(p)]).filter(([,p])=>p).slice(0,80));
     if(pending&&!pending.rest&&packCards(pending.pack)<=1)pending.rest=[];
-    return {pool:ANIME.poolTag,keys,favorites,pending,draws:Number.isSafeInteger(raw.draws)&&raw.draws>=0?raw.draws:0,sound:raw.sound!==false,guideSeen:raw.guideSeen===true,packs,currentPack,market,gifted,bought,shopPicks,pastLives,nameOverrides,freeUsed,giftDay,trophy,level,parked,baseLimited:true,chests:Number.isSafeInteger(raw.chests)&&raw.chests>=0?raw.chests:0,gacha,stardust,dupes,tenMode:raw.tenMode==='single'?'single':'quick'};
+    return {pool:ANIME.poolTag,keys,favorites,pending,draws:Number.isSafeInteger(raw.draws)&&raw.draws>=0?raw.draws:0,sound:raw.sound!==false,guideSeen:raw.guideSeen===true,packs,currentPack,market,gifted,bought,shopPicks,pastLives,nameOverrides,freeUsed,giftDay,trophy,level,parked,baseLimited:true,chests:Number.isSafeInteger(raw.chests)&&raw.chests>=0?raw.chests:0,stardust,dupes,tenMode:raw.tenMode==='single'?'single':'quick'};
   }catch{
     storageIssue=true;
     return fresh;
@@ -2278,47 +2268,35 @@ function tearPoint(){
   const rect=pouch.getBoundingClientRect();
   return [rect.x+rect.width*progress,rect.y+rect.height*.125];
 }
-// The tier comes from the odds at the player's level now, raised to the pity floor when a pity is due
-// (anime-economy.js); a pack drawn ahead (parked) keeps its cards when the level moves on. The card is any card of
-// that tier in the pack, owned or not. `pity` is the counter set the draw moves on (a copy while a pack is pre-drawn).
-// `slot` is the card's place in its pack: a ten-card pack forces an SSR or better on its last card if it has none yet.
 // A famous pack's own tier shape: UR at `urChance`, the rest spread over the regular tiers by how many cards each has
-// (drawFamous picks any regular card uniformly). A pity floor cuts the tiers below it and keeps this shape above it.
+// (drawFamous picks any regular card uniformly).
 function famousWeights(key,odds){
   const n=ANIME.tierCounts(key),regular=odds.regularTiers.reduce((s,t)=>s+n[t],0);
   return n.map((count,t)=>t===4?(count?odds.urChance:0):regular&&odds.regularTiers.includes(t)?(1-odds.urChance)*count/regular:0);
 }
-function drawFromPack(key,pity=E.readPity(save.gacha,save.gacha.urSeen),slot={index:0,size:1,best:0}){
-  const kind=packKind(key);
-  // a forced tier the pack lacks becomes its highest tier; the pity stays owed (anime-economy.js packFloor)
-  const floor=E.packFloor(E.pityFloor(pity,slot.size===E.TEN?slot:null),ANIME.tiersIn(key)),odds=E.levelOdds(save.level.lv);
+// The tier comes from the odds at the player's level now: any card of that tier in the pack, owned or not. `index` is the
+// card's place in its pack; only the very first card of a new save is fixed.
+function drawFromPack(key,index=0){
+  const kind=packKind(key),odds=E.levelOdds(save.level.lv);
   let id;
-  if(kind.famous&&!floor)id=ANIME.drawFamous(key,kind.famous);
-  else if(kind.famous)id=ANIME.draw(key,E.rollTier(famousWeights(key,kind.famous),floor,Math.random,odds));
+  if(kind.famous)id=ANIME.drawFamous(key,kind.famous);
   else{
     // a new player's very first card is always an N
-    const first=!kind.filter&&!save.draws&&!save.keys.length&&slot.index===0&&!floor;
-    // A forced tier set (a pity or the ten-pull rule) splits by the level odds over the forced tiers this pack has: a
-    // work pack with SR but no SSR/UR gives one of its own SRs, never a card of another work.
-    const weights=E.packWeights(kind.weights,ANIME.tiersIn(key),floor,odds);
-    id=ANIME.draw(key,first?0:E.rollTier(weights,floor,Math.random,odds));
+    const first=!kind.filter&&!save.draws&&!save.keys.length&&index===0;
+    // a work pack only gives that work's characters: the tiers it lacks are dropped, the rest keep the level odds' proportions
+    const weights=E.packWeights(kind.weights,ANIME.tiersIn(key),odds);
+    id=ANIME.draw(key,first?0:E.rollTier(weights));
   }
-  const person=loadPerson(id);
-  E.advancePity(pity,person.tier);
-  return person;
+  return loadPerson(id);
 }
-// Every card of a pack is decided before tearing, so the tear can glow with the pack's best card. The pity counters
-// move on a copy here; finishPack moves the saved ones over the same cards.
+// Every card of a pack is decided before tearing, so the tear can glow with the pack's best card.
 function drawPack(key){
-  const total=packCards(key),pity={...save.gacha},people=[];
-  for(let index=0;index<total;index++){
-    const best=Math.max(0,...people.map(p=>p.tier));
-    people.push(drawFromPack(key,pity,{index,size:total,best}));
-  }
+  const total=packCards(key),people=[];
+  for(let index=0;index<total;index++)people.push(drawFromPack(key,index));
   return people;
 }
-// Bookkeeping for one drawn card (anime-economy.js collect): the pity counters move; a new card joins the collection,
-// one already owned turns into 星辰. Returns the 星辰 it gave (0 for a new card).
+// Bookkeeping for one drawn card (anime-economy.js collect): a new card joins the collection, one already owned turns
+// into 星辰. Returns the 星辰 it gave (0 for a new card).
 function collectCard(who){
   const gain=E.collect(save,personKey(who),who.tier);
   if(gain)save.trophy.n.stardust=(save.trophy.n.stardust??0)+gain;
@@ -2337,16 +2315,15 @@ function pastLife(name){
   let a=0x811c9dc5,b=0x9e3779b1;
   for(const ch of name.normalize('NFKC')){const c=ch.codePointAt(0);a=Math.imul(a^c,0x01000193)>>>0;b=Math.imul(b+c^b>>>15,0x85ebca6b)>>>0;}
   a=Math.imul(a^a>>>16,0xc2b2ae35)>>>0;b=Math.imul(b^b>>>13,0x27d4eb2f)>>>0;
-  // the name fixes the tier (unless a pity is due) and the character of each tier: the same name meets the same characters
-  const r=randomFor(a,b),tier=E.rollTier(NAME_PACK_WEIGHTS,E.pityFloor(save.gacha),r);
+  // the name fixes the tier and the character of each tier: the same name meets the same characters
+  const r=randomFor(a,b),tier=E.rollTier(NAME_PACK_WEIGHTS,r);
   return loadPerson(ANIME.drawPast(name,tier));
 }
 // A character whose name shares a Chinese character with the typed name, at the pack's odds; tiers the name's
-// characters lack are dropped, like a work pack's, and a forced tier they lack becomes their highest one.
+// characters lack are dropped, like a work pack's.
 function namesake(name){
   const there=ANIME.namesakeTiers(name),own=NAME_PACK_WEIGHTS.map((w,t)=>there[t]?w:0);
-  const floor=E.packFloor(E.pityFloor(save.gacha),there);
-  return loadPerson(ANIME.drawNamesake(name,E.rollTier(!floor&&own.some(w=>w>0)?own:NAME_PACK_WEIGHTS,floor)));
+  return loadPerson(ANIME.drawNamesake(name,E.rollTier(own.some(w=>w>0)?own:NAME_PACK_WEIGHTS)));
 }
 // Asks for the name before the pack can be torn. Returns true while the pack is still waiting for it.
 function needsPastName(){
@@ -2362,7 +2339,6 @@ dialog.addEventListener('click',event=>{
   if(namePackKind()==='namesake'&&!ANIME.hasHan(name)){byId('pastMessage').textContent='请输入带汉字的名字';return;}
   pastName=name;pending=null;save.pending=null;dialog.close();
 });
-const pitySnapshot=p=>({sr:p.sr,ssr:p.ssr,ur:p.ur,urSeen:p.urSeen});
 function parkPending(){ // set the pre-drawn pack aside, untouched, until the player comes back to it
   if(!pending||!save.pending)return;
   (save.parked??={})[save.pending.pack??'base:1']=save.pending;pending=null;save.pending=null;
@@ -2374,26 +2350,22 @@ function createPending(){
   if(parked){
     delete save.parked[save.currentPack];
     if(parked.name)pastName=parked.name;
-    // A parked pack keeps its cards unless a pity is involved (anime-economy.js keepParked): it holds a card a pity
-    // forced, or a pity would now fall due inside it. Only then is it drawn again, so one pity never pays out in every
-    // parked pack and a due pity is never missed, while peeking at packs and opening the better one rerolls nothing.
-    const tiers=[ANIME.card(parked.cards[0])?.tier??0,...(parked.rest??[]).map(card=>card.tier)];
-    if(E.keepParked(parked.pity,save.gacha,tiers)){save.pending=parked;pending=savedPending();storeSave();counters();return;}
+    // a parked pack keeps its cards: peeking at packs and opening the better one rerolls nothing
+    save.pending=parked;pending=savedPending();storeSave();counters();return;
   }
-  const pity=pitySnapshot(save.gacha);
   if(isPastPack()){
     pending=pastLife(pastName);
-    save.pending={cards:[personKey(pending)],pack:save.currentPack,name:pastName,rest:[],pity};
+    save.pending={cards:[personKey(pending)],pack:save.currentPack,name:pastName,rest:[]};
     storeSave();counters();return;
   }
   if(namePackKind()==='namesake'){
     pending=namesake(pastName);
-    save.pending={cards:[personKey(pending)],pack:save.currentPack,name:pastName,rest:[],pity};
+    save.pending={cards:[personKey(pending)],pack:save.currentPack,name:pastName,rest:[]};
     storeSave();counters();return;
   }
   const people=drawPack(save.currentPack);
   pending=people[0];
-  save.pending={cards:[personKey(pending)],pack:save.currentPack,rest:people.slice(1).map(who=>({key:personKey(who),tier:who.tier})),pity};
+  save.pending={cards:[personKey(pending)],pack:save.currentPack,rest:people.slice(1).map(who=>({key:personKey(who),tier:who.tier}))};
   storeSave();
   counters();
 }
@@ -4523,15 +4495,10 @@ levelDialog.addEventListener('click',event=>{
   if(tenChain)setTimeout(tenChainGo,250);
 });
 function showOdds(){
-  const left=E.pityLeft(save.gacha);
   sfx('nav');
   const now=E.levelOdds(save.level.lv);
   openDialog('抽卡几率',`<p class="odds-sub">${save.level.lv} 级 · 升级后提升，越往后涨得越慢</p><div class="odds odds-lv"><div class="odds-head"><span></span><span>现在</span><span>上限</span></div>${RARITIES.map((r,i)=>`<div class="odds-row"><span class="rarity ${r.key}">${r.key}</span><b>${oddsPct(now,i)}</b><span class="odds-cap">${oddsPct(E.ODDS_LIMIT,i)}</span></div>`).join('')}</div>
-    <p class="odds-sub">保底</p><div class="odds pity-rows">
-      <div class="odds-row"><span class="rarity SR">SR</span><span>${E.PITY.sr} 抽内必出 SR 或以上</span><b>还差 ${left.sr} 抽</b></div>
-      <div class="odds-row"><span class="rarity SSR">SSR</span><span>${E.PITY.ssr} 抽内必出 SSR 或以上</span><b>还差 ${left.ssr} 抽</b></div>
-      <div class="odds-row"><span class="rarity UR">UR</span><span>${save.gacha.urSeen?`每 ${E.PITY.ur} 抽必出 UR`:`首张 UR ${E.PITY.urFirst} 抽内必出`}</span><b>还差 ${left.ur} 抽</b></div>
-    </div><p class="odds-note">每个十连至少 1 张 SSR 或以上。保底跨卡包累计。<br>注意：清理浏览器记录可能会导致游戏进度丢失！</p>`);
+    <p class="odds-note">注意：清理浏览器记录可能会导致游戏进度丢失！</p>`);
 }
 byId('levelInfo').addEventListener('click',showOdds);
 renderLevel();

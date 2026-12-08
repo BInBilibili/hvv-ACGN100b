@@ -9,3 +9,6 @@ frames/
 Thumbs.db
 .DS_Store
 desktop.ini
+
+# README 用的截图，不进仓库
+preview-*.png

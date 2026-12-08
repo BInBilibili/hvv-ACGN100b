@@ -4900,7 +4900,8 @@ const ABOUT_INFO={title:'说明',
       '市场每 5 分钟换一批货，基础包每 2 分钟可以领一次，礼物每天可以领 3 份。',
       '玩法来自 <a href="https://github.com/eric-thy/100bcards" target="_blank" rel="noopener">1000亿分之一</a>。',
       '角色资料与图片来自 Bangumi 番组计划。',
-      '这个版本的存档和原版分开保存，互不影响。']};
+      '这个版本的存档和原版分开保存，互不影响。',
+      '原版：<a href="https://ani.linxy.dev/" target="_blank" rel="noopener">ani.linxy.dev</a>']};
 function showAbout(){
   const info=ABOUT_INFO;
   openDialog(info.title,`<div class="share-actions about-news"><button type="button" class="claim" data-news>更新公告</button></div>`+info.body.map(line=>`<p>${line}</p>`).join(''));

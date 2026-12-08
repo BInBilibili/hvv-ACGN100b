@@ -3439,12 +3439,7 @@ multiButton.addEventListener('click',event=>{
   event.stopPropagation();
   if(!multiReady()||dialog.open)return;
   sfx('nav');
-  const n=multiTotal(),choices=[10,50].filter(c=>c<n);
-  openDialog('连开',`<p class="gift-lead">能连开的包一共 ${number(n)} 包</p><div class="multi-choices">${choices.map(c=>`<button type="button" class="claim" data-multi="${c}">开 ${c} 包</button>`).join('')}<button type="button" class="claim" data-multi="${n}">全部开完</button></div>`);
-});
-dialog.addEventListener('click',event=>{
-  const choice=event.target.closest('[data-multi]');if(!choice)return;
-  dialog.close();startMulti(Number(choice.dataset.multi));
+  startMulti(multiTotal()); // 一键：直接全部开完，不再弹「开 10 / 开 50 / 全部」的选项
 });
 function startMulti(limit){
   limit=Math.min(Math.floor(limit)||0,multiTotal()); // never more than what the tray actually holds

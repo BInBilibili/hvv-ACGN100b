@@ -1819,3 +1819,10 @@ body.fresh .multi-open{visibility:hidden}
    viewport makes main the scroller again (the fixed action bar stays put). */
 body[data-screen=grid] #frame,body[data-screen=result] #frame{height:100svh;min-height:0}
 body[data-screen=grid] #frame>main,body[data-screen=result] #frame>main{flex:1 1 0;min-height:0;overflow-y:auto;overflow-x:hidden}
+
+/* 更新公告（12/8 上游同步） */
+.about-news{margin:0 0 6px}
+.news-list{display:grid;gap:14px}
+.news-note h3{margin:0 0 6px;font-size:14px;font-weight:800;color:var(--ink)}
+.news-note ul{margin:0;padding-left:1.2em;display:grid;gap:5px}
+.news-note li{line-height:1.6}

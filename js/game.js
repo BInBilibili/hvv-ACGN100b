@@ -1165,7 +1165,7 @@ function migratePool(raw){
 }
 const LEGACY_KINDS=new Set(AnimePool.COUNTRY_KEYS.flatMap(k=>[k,k+'Rare'])); // still count for the 尝鲜 trophy
 function load(){
-  const fresh={pool:ANIME.poolTag,keys:[],favorites:[],pending:null,draws:0,sound:true,guideSeen:false,packs:{'base:1':BASE_START},baseLimited:true,chests:0,stardust:0,dupes:{},currentPack:'base:1',market:null,gifted:[],bought:[],shopPicks:[],pastLives:{},nameOverrides:{},freeUsed:[],giftDay:null,trophy:null,level:{lv:1,charge:0},parked:{},tenMode:'quick'};
+  const fresh={pool:ANIME.poolTag,keys:[],favorites:[],pending:null,draws:0,sound:true,guideSeen:false,packs:{'base:1':BASE_START},baseLimited:true,chests:0,stardust:0,dupes:{},currentPack:'base:1',market:null,gifted:[],bought:[],shopPicks:[],pastLives:{},nameOverrides:{},freeUsed:[],giftDay:null,trophy:null,level:{lv:1,charge:0},parked:{},tenMode:'quick',newsSeen:''};
   try{
     const raw=JSON.parse(localStorage.getItem(STORE));
     if(!raw)return fresh;
@@ -1200,7 +1200,7 @@ function load(){
     let pending=readPending(raw.pending);
     const parked=Object.fromEntries(Object.entries(raw.parked&&typeof raw.parked==='object'?raw.parked:{}).filter(([k])=>validPackKey(k)).map(([k,p])=>[k,readPending(p)]).filter(([,p])=>p).slice(0,80));
     if(pending&&!pending.rest&&packCards(pending.pack)<=1)pending.rest=[];
-    return {pool:ANIME.poolTag,keys,favorites,pending,draws:Number.isSafeInteger(raw.draws)&&raw.draws>=0?raw.draws:0,sound:raw.sound!==false,guideSeen:raw.guideSeen===true,packs,currentPack,market,gifted,bought,shopPicks,pastLives,nameOverrides,freeUsed,giftDay,trophy,level,parked,baseLimited:true,chests:Number.isSafeInteger(raw.chests)&&raw.chests>=0?raw.chests:0,stardust,dupes,tenMode:raw.tenMode==='single'?'single':'quick'};
+    return {pool:ANIME.poolTag,keys,favorites,pending,draws:Number.isSafeInteger(raw.draws)&&raw.draws>=0?raw.draws:0,sound:raw.sound!==false,guideSeen:raw.guideSeen===true,packs,currentPack,market,gifted,bought,shopPicks,pastLives,nameOverrides,freeUsed,giftDay,trophy,level,parked,baseLimited:true,chests:Number.isSafeInteger(raw.chests)&&raw.chests>=0?raw.chests:0,stardust,dupes,tenMode:raw.tenMode==='single'?'single':'quick',newsSeen:typeof raw.newsSeen==='string'?raw.newsSeen.slice(0,20):''};
   }catch{
     storageIssue=true;
     return fresh;
@@ -4905,8 +4905,33 @@ const ABOUT_INFO={title:'说明',
       '这个版本的存档和原版分开保存，互不影响。']};
 function showAbout(){
   const info=ABOUT_INFO;
-  openDialog(info.title,info.body.map(line=>`<p>${line}</p>`).join(''));
+  openDialog(info.title,`<div class="share-actions about-news"><button type="button" class="claim" data-news>更新公告</button></div>`+info.body.map(line=>`<p>${line}</p>`).join(''));
 }
+/* ---------- 更新公告 ----------
+   data/news.json holds the notes, newest first ({id, date, items}). A player who has not seen the newest one gets it
+   once on the home screen after loading (a first visit just marks it seen); 说明 opens it any time. */
+let newsNotes=null;
+const newsUrl=()=>'data/news.json'+(window.ANIME_VERSION?`?v=${encodeURIComponent(window.ANIME_VERSION)}`:'');
+const loadNews=()=>newsNotes?Promise.resolve(newsNotes):fetch(newsUrl()).then(r=>r.ok?r.json():{notes:[]}).then(d=>newsNotes=Array.isArray(d?.notes)?d.notes:[]).catch(()=>[]);
+function showNews(back=null){
+  loadNews().then(notes=>{
+    const body=notes.length?notes.slice(0,6).map(note=>`<section class="news-note"><h3>${safe(note.date??note.id)}</h3><ul>${(note.items??[]).map(item=>`<li>${safe(item)}</li>`).join('')}</ul></section>`).join(''):'<p>暂无公告</p>';
+    openDialog('更新公告',`<div class="news-list">${body}</div>`,back);
+    if(notes[0]?.id&&save.newsSeen!==notes[0].id){save.newsSeen=notes[0].id;storeSave();}
+  });
+}
+dialog.addEventListener('click',event=>{if(!event.target.closest('[data-news]'))return;sfx('nav');showNews(showAbout);});
+loadNews().then(notes=>{
+  const latest=notes[0]?.id;if(!latest||save.newsSeen===latest)return;
+  if(!save.guideSeen&&!save.draws){save.newsSeen=latest;storeSave();return;} // a new player starts with the game, not the notes
+  let tries=0;
+  const attempt=()=>{
+    if(save.newsSeen===latest)return;
+    if(screen==='home'&&!dialog.open&&levelDialog.hidden&&!opening&&!chestBusy){showNews();return;}
+    if(++tries<40)setTimeout(attempt,3000);
+  };
+  setTimeout(attempt,1500);
+});
 byId('aboutButton').addEventListener('click',()=>{
   sfx('nav');
   showAbout();

@@ -12,3 +12,6 @@ desktop.ini
 
 # README 用的截图，不进仓库
 preview-*.png
+
+# 上游快照（比对用，不进仓库）
+_upstream/

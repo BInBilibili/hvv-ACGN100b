@@ -19,3 +19,6 @@ preview-*.png
 # 上游快照（比对用，不进仓库）
 _upstream/
 _upstream2/
+
+# UR 的 Bangumi 原图（另存，下载脚本 fetch-ur-bgm2.py）
+_ur-bgm/

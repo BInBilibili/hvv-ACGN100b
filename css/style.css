@@ -1981,3 +1981,7 @@ html.dark :is(dialog,.update-bar) .claim:not(.danger){color:var(--accent-ink);ba
 .binder-tabs{display:inline-flex;margin:18px 0 14px;padding:3px;border:1px solid var(--faint);border-radius:18px;background:var(--panel);vertical-align:middle}
 .binder-tabs button{height:28px;padding:0 16px;border-radius:14px;font-size:12px;letter-spacing:.12em;color:var(--dim);transition:background .25s,color .25s}
 .binder-tabs button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);font-weight:750}
+
+/* 弹窗打开时锁住后面的页面，滚轮只在弹窗里滚 */
+html.dialog-open,html.dialog-open body{overflow:hidden}
+dialog{overscroll-behavior:contain}

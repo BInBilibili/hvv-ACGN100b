@@ -2810,6 +2810,7 @@ function openDialog(title,html,back=null){
   if(!dialog.open){
     returnFocus=document.activeElement;
     dialog.showModal();
+    document.documentElement.classList.add('dialog-open'); // 弹窗打开时锁住后面的页面
     heading.focus({preventScroll:true});
     sfx('sheet');
   }
@@ -3218,7 +3219,7 @@ dialog.addEventListener('click',event=>{
 dialog.addEventListener('click',event=>{const tag=event.target.closest('#dialogBody [data-ability]');if(tag){const fromList=!!event.target.closest('.all-tags');abilityDetails(Number(tag.dataset.ability),fromList?allTags:null);}});
 // A detail opened from the full talent list steps back to the list instead of closing.
 dialog.addEventListener('cancel',event=>{if(dialogBack){event.preventDefault();const back=dialogBack;dialogBack=null;back();}});
-dialog.addEventListener('close',()=>{if(returnFocus?.isConnected)returnFocus.focus({preventScroll:true});});
+dialog.addEventListener('close',()=>{document.documentElement.classList.remove('dialog-open');if(returnFocus?.isConnected)returnFocus.focus({preventScroll:true});});
 
 if(!initPack3d())showPackFallback();
 document.fonts?.load('750 16px Archive','1000亿分之一').then(()=>{paintPackTextures();wakePack();}).catch(()=>{});

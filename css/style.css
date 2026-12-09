@@ -1951,11 +1951,6 @@ html.dark :is(dialog,.update-bar) .claim:not(.danger){color:var(--accent-ink);ba
 .work-link .wb-arrow{flex:none;font-size:16px;line-height:1;color:var(--dim)}
 .work-link:active{transform:scale(.99)}
 
-/* 图鉴头部的「分享进度」 */
-.binder-share{display:inline-flex;align-items:center;gap:5px;margin-right:auto;padding:0 12px;height:32px;border:1px solid var(--line-2);border-radius:99px;background:var(--panel);color:var(--ink-2);font:inherit;font-size:12px;font-weight:750;cursor:pointer}
-.binder-share svg{width:14px;height:14px}
-.binder-share:active{transform:scale(.96)}
-.binder-tabs{display:flex;align-items:center;gap:8px}
 /* 作品页底部三个动作（上游样式） */
 .wh-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .wh-action{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px 0 10px;border:0;border-radius:17px;font-size:13px;font-weight:750;color:var(--accent-text);background:var(--accent-soft);cursor:pointer;font-family:inherit}
@@ -1979,3 +1974,10 @@ html.dark :is(dialog,.update-bar) .claim:not(.danger){color:var(--accent-ink);ba
 .setting-seg button{height:42px;border:0;border-radius:12px;background:var(--panel-2);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink-2);font:inherit;font-size:13.5px;font-weight:700;cursor:pointer}
 .setting-seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent-text);box-shadow:inset 0 0 0 1.5px var(--accent)}
 .setting-note{margin:8px 0 0;font-size:12px;color:var(--ink-2)}
+/* 图鉴头部（上游样式）：分享进度 + 分段 tabs */
+.binder-share{display:inline-flex;align-items:center;justify-content:center;height:30px;margin:8px 0 0;padding:0 14px;border:0;border-radius:15px;font:inherit;font-size:13px;font-weight:750;letter-spacing:.06em;color:var(--accent-text);background:var(--accent-soft);cursor:pointer;-webkit-tap-highlight-color:transparent;vertical-align:middle}
+.binder-share:active{transform:scale(.96)}
+.binder-share:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.binder-tabs{display:inline-flex;margin:18px 0 14px;padding:3px;border:1px solid var(--faint);border-radius:18px;background:var(--panel);vertical-align:middle}
+.binder-tabs button{height:28px;padding:0 16px;border-radius:14px;font-size:12px;letter-spacing:.12em;color:var(--dim);transition:background .25s,color .25s}
+.binder-tabs button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);font-weight:750}

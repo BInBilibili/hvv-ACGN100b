@@ -2974,39 +2974,112 @@ byId('worksList').addEventListener('click',event=>{
   sfx('tick');worksScroll=mainViewport.scrollTop;binderWork=Number(row.dataset.work);workPage=0;renderBinder();
   mainViewport.scrollTop=0;tabScroll.binder=0;
 });
-// 整本图鉴的进度图：总收集、每个档位的完成度
-function shareCollectionProgress(){
-  const total=ANIME.size,collected=new Set(save.keys).size;
+// 整本图鉴的分享图（上游同款排版）：收集数、等级、五个档位、作品/开包统计、最稀有的 6 张卡
+function shareStats(){
+  const total=ANIME.size,keys=save.keys,owned=new Set(keys);
   const tiers=[4,3,2,1,0].map(t=>({t,total:ANIME.tierSize(t),have:0}));
-  for(const key of save.keys){const c=ANIME.card(key);if(c)tiers.find(x=>x.t===c.tier).have++;}
-  const W=620,H=430,c=document.createElement('canvas');c.width=W;c.height=H;
-  const ctx=c.getContext('2d');
-  const bg=ctx.createLinearGradient(0,0,W,H);bg.addColorStop(0,'#1b1430');bg.addColorStop(1,'#2a1b46');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
-  ctx.fillStyle='#ffffff14';for(let i=0;i<80;i++){ctx.beginPath();ctx.arc(Math.random()*W,Math.random()*H,Math.random()*1.6+.4,0,7);ctx.fill();}
-  const pad=34;
-  ctx.fillStyle='#fff';ctx.font='700 15px system-ui,sans-serif';ctx.fillText('四万分之一 · 图鉴进度',pad,50);
-  ctx.font='800 46px system-ui,sans-serif';ctx.fillText(String(collected),pad,116);
-  const wCollected=ctx.measureText(String(collected)).width;
-  ctx.font='600 18px system-ui,sans-serif';ctx.fillStyle='#ffffff99';ctx.fillText(' / '+total+' 张卡',pad+wCollected+6,116);
-  const pct=total?collected/total:0;
-  const barY=140,barW=W-pad*2;
-  ctx.fillStyle='#ffffff22';ctx.beginPath();ctx.roundRect?.(pad,barY,barW,10,5);ctx.fill();
-  ctx.fillStyle='#8f7bff';ctx.beginPath();ctx.roundRect?.(pad,barY,Math.max(6,barW*pct),10,5);ctx.fill();
-  ctx.fillStyle='#ffffff88';ctx.font='600 14px system-ui,sans-serif';ctx.fillText('完成 '+(pct*100).toFixed(1)+'%',pad,182);
-  const KEYS=['UR','SSR','SR','R','N'],COLORS=['#ffb648','#f7d774','#b98cff','#7ea6ff','#c9cde0'];
-  let y=232;
-  for(const row of tiers){
-    const i=[4,3,2,1,0].indexOf(row.t);
-    ctx.fillStyle=COLORS[i];ctx.font='800 14px system-ui,sans-serif';ctx.fillText(KEYS[i],pad,y);
-    ctx.fillStyle='#ffffff22';ctx.beginPath();ctx.roundRect?.(pad+56,y-11,barW-140,8,4);ctx.fill();
-    const share=row.total?row.have/row.total:0;
-    ctx.fillStyle=row.have===row.total?'#7ee2a8':COLORS[i];ctx.beginPath();ctx.roundRect?.(pad+56,y-11,Math.max(4,(barW-140)*share),8,4);ctx.fill();
-    ctx.fillStyle='#ffffffcc';ctx.font='600 13px system-ui,sans-serif';
-    ctx.fillText(row.have+' / '+row.total,pad+barW-72,y);
-    y+=30;
+  const byWork=new Map();
+  for(const key of keys){
+    const c=ANIME.card(key);if(!c)continue;
+    tiers.find(x=>x.t===c.tier).have++;
+    byWork.set(c.workIndex,(byWork.get(c.workIndex)??0)+1);
   }
-  ctx.fillStyle='#ffffff66';ctx.font='500 12px system-ui,sans-serif';ctx.fillText('ani.linxy.dev · 本地版',pad,H-24);
-  openDialog('分享进度',`<img class="share-picture" alt="" src="${c.toDataURL('image/png')}"><p class="gift-message">长按图片保存，或截图发给朋友</p>`);
+  let doneWorks=0;
+  for(const [w,n] of byWork)if(n>=ANIME.workInfo(w).size)doneWorks++;
+  const pos=(()=>{const m=new Map();for(let i=0;i<ANIME.size;i++)m.set(ANIME.idAt(i),i);return m;})();
+  const rarest=keys.map(k=>ANIME.card(k)).filter(Boolean)
+    .sort((a,b)=>b.tier-a.tier||(pos.get(a.id)??0)-(pos.get(b.id)??0)).slice(0,6);
+  return {total,collected:owned.size,tiers,works:byWork.size,doneWorks,draws:save.draws??0,level:save.level?.lv??1,rarest};
+}
+function roundRectPath(g,x,y,w,h,r){
+  if(g.roundRect){g.beginPath();g.roundRect(x,y,w,h,r);return;}
+  g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();
+}
+async function buildCollectionShare(){
+  const s=shareStats();
+  const W=1000,H=1720,c=document.createElement('canvas');c.width=W;c.height=H;
+  const g=c.getContext('2d');
+  // 背景：和封面同一套紫色
+  const bg=g.createLinearGradient(0,0,W,H);bg.addColorStop(0,'#2a1650');bg.addColorStop(.5,'#3a1f66');bg.addColorStop(1,'#231040');
+  g.fillStyle=bg;g.fillRect(0,0,W,H);
+  g.fillStyle='#ffffff12';for(let i=0;i<220;i++){roundRectPath(g,Math.random()*W,Math.random()*H,1.6,1.6,1);g.fill();}
+  // 标题
+  const titleGrad=g.createLinearGradient(W*.32,0,W*.68,0);titleGrad.addColorStop(0,'#b98cff');titleGrad.addColorStop(1,'#ff9ad5');
+  g.fillStyle=titleGrad;g.font='800 62px system-ui,sans-serif';g.textAlign='center';
+  g.fillText('四万分之一',W/2,120);
+  g.fillStyle='#ffffffaa';g.font='500 24px system-ui,sans-serif';g.fillText('把喜欢的二次元角色抽回家',W/2,168);
+  g.textAlign='left';
+  // 白卡
+  const cardX=60,cardY=200,cardW=W-120,cardH=1430;
+  g.save();g.shadowColor='#12081f66';g.shadowBlur=40;g.shadowOffsetY=18;
+  g.fillStyle='#ffffff';roundRectPath(g,cardX,cardY,cardW,cardH,34);g.fill();g.restore();
+  const pad=cardX+42,innerW=cardW-84;
+  g.fillStyle='#8b8ba3';g.font='600 26px system-ui,sans-serif';g.fillText('图鉴收集',pad,cardY+66);
+  // 等级
+  g.textAlign='right';
+  g.fillStyle='#7c5cff';g.font='800 34px system-ui,sans-serif';g.fillText(s.level+' 级',cardX+cardW-42,cardY+66);
+  g.textAlign='left';
+  // 大数字
+  const collectedText=number(s.collected);
+  g.fillStyle='#1d2042';g.font='800 92px system-ui,sans-serif';g.fillText(collectedText,pad,cardY+170);
+  const wNum=g.measureText(collectedText).width;
+  g.fillStyle='#8b8ba3';g.font='600 30px system-ui,sans-serif';g.fillText(' / '+number(s.total)+' 张',pad+wNum+8,cardY+170);
+  const pct=s.total?(s.collected/s.total*100):0;
+  g.textAlign='right';g.fillStyle='#7c5cff';g.font='800 34px system-ui,sans-serif';
+  g.fillText(pct.toFixed(2)+'%',cardX+cardW-42,cardY+170);g.textAlign='left';
+  // 进度条
+  const barY=cardY+205;
+  g.fillStyle='#eceaf7';roundRectPath(g,pad,barY,innerW,12,6);g.fill();
+  g.fillStyle='#7c5cff';roundRectPath(g,pad,barY,Math.max(10,innerW*pct/100),12,6);g.fill();
+  // 档位
+  const KEYS=['UR','SSR','SR','R','N'],COLORS=['#f5a623','#f2c94c','#9b6bff','#5c8cff','#9aa0b5'];
+  const cellW=innerW/5;
+  s.tiers.forEach((row,i)=>{
+    const x=pad+cellW*i+cellW/2;
+    g.textAlign='center';
+    g.fillStyle=COLORS[i];g.font='800 26px system-ui,sans-serif';g.fillText(KEYS[i],x,cardY+300);
+    g.fillStyle='#1d2042';g.font='800 40px system-ui,sans-serif';g.fillText(number(row.have),x,cardY+352);
+    g.fillStyle='#9a9ab0';g.font='500 22px system-ui,sans-serif';g.fillText('/ '+number(row.total),x,cardY+384);
+  });
+  g.textAlign='left';
+  g.fillStyle='#6f6f86';g.font='600 24px system-ui,sans-serif';g.textAlign='center';
+  g.fillText(`收集到 ${s.works} 部作品的卡 · 集齐 ${s.doneWorks} 部 · 已开启 ${s.draws} 包`,cardX+cardW/2,cardY+446);
+  g.textAlign='left';
+  // 最稀有的卡
+  g.fillStyle='#2b2b44';g.font='800 30px system-ui,sans-serif';g.fillText('最稀有的卡',pad,cardY+512);
+  const cols=3,gap=22,thumbW=(innerW-gap*(cols-1))/cols,thumbH=Math.round(thumbW*1.34);
+  const imgs=await Promise.all(s.rarest.map(p=>AnimeFace.image(p.id).catch(()=>null)));
+  s.rarest.forEach((p,i)=>{
+    const col=i%cols,row=Math.floor(i/cols);
+    const x=pad+col*(thumbW+gap),y=cardY+540+row*(thumbH+74);
+    g.save();
+    roundRectPath(g,x,y,thumbW,thumbH,18);g.clip();
+    g.fillStyle='#f2f0fa';g.fillRect(x,y,thumbW,thumbH);
+    const img=imgs[i];
+    if(img){
+      const scale=Math.max(thumbW/img.width,thumbH/img.height);
+      const dw=img.width*scale,dh=img.height*scale;
+      g.drawImage(img,x+(thumbW-dw)/2,y+(thumbH-dh)/2,dw,dh);
+    }
+    g.restore();
+    roundRectPath(g,x,y,thumbW,thumbH,18);g.strokeStyle='#e6e3f2';g.lineWidth=2;g.stroke();
+    g.fillStyle='#4a4a63';g.font='600 22px system-ui,sans-serif';g.textAlign='center';
+    const name=p.name.length>9?p.name.slice(0,8)+'…':p.name;
+    g.fillText(name,x+thumbW/2,y+thumbH+34);
+    g.fillStyle=COLORS[[4,3,2,1,0].indexOf(p.tier)]||'#9aa0b5';g.font='700 19px system-ui,sans-serif';
+    g.fillText(RARITIES[p.tier].key,x+thumbW/2,y+thumbH+60);
+    g.textAlign='left';
+  });
+  // 落款
+  g.fillStyle='#ffffff66';g.font='500 22px system-ui,sans-serif';g.textAlign='center';
+  g.fillText('ani.linxy.dev · 本地版',W/2,H-40);
+  return c.toDataURL('image/png');
+}
+async function shareCollectionProgress(){
+  openDialog('分享图鉴',`<img class="share-picture" alt="" src="" hidden><p class="gift-message">正在生成…</p>`);
+  const url=await buildCollectionShare();
+  if(!dialog.open)return;
+  byId('dialogBody').innerHTML=`<img class="share-picture" alt="图鉴分享图" src="${url}"><p class="gift-message">长按图片保存，或截图发给朋友</p>`;
 }
 byId('binderShare')?.addEventListener('click',()=>{sfx('nav');shareCollectionProgress();});
 function shareWorkProgress(w){

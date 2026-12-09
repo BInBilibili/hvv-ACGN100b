@@ -3999,7 +3999,7 @@ trayWrap.addEventListener('pointerdown',event=>{
   longPressTimer=setTimeout(()=>{
     if(!save.packs[key])return;
     trayLongPress=true;
-    setKept(key,!isKept(key));
+    animateKeep(key);
     sfx('claim');
     setTimeout(()=>{trayLongPress=false;},700);
   },480);
@@ -4070,6 +4070,22 @@ function setKept(key,on){
   save.kept=[...kept];storeSave();renderTray();
 }
 // 选一张托盘/保留区的包（保留区的包没有 swap 动画，直接换）
+// 进/出保留区的动画：源卡包抬起淡出 → 换位置 → 目标弹出 + 格子光圈
+function pulseKeepCell(){
+  const shell=byId('keepShell');if(!shell)return;
+  shell.classList.remove('keep-pulse');void shell.offsetWidth;shell.classList.add('keep-pulse');
+  setTimeout(()=>shell.classList.remove('keep-pulse'),520);
+}
+function animateKeep(key){
+  const source=tray.querySelector(`[data-pack="${CSS.escape(key)}"]`)??byId('keepTray').querySelector(`[data-pack="${CSS.escape(key)}"]`);
+  if(source)source.classList.add('keep-leaving');
+  setTimeout(()=>{
+    setKept(key,!isKept(key));
+    const target=byId('keepTray').querySelector(`[data-pack="${CSS.escape(key)}"]`)??tray.querySelector(`[data-pack="${CSS.escape(key)}"]`);
+    if(target)target.classList.add('keep-pop');
+    pulseKeepCell();
+  },150);
+}
 function selectPack(key){
   if(!save.packs[key])return;
   save.currentPack=key;storeSave();

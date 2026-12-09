@@ -1165,7 +1165,7 @@ function migratePool(raw){
 }
 const LEGACY_KINDS=new Set(AnimePool.COUNTRY_KEYS.flatMap(k=>[k,k+'Rare'])); // still count for the 尝鲜 trophy
 function load(){
-  const fresh={pool:ANIME.poolTag,keys:[],favorites:[],pending:null,draws:0,sound:true,guideSeen:false,packs:{'base:1':BASE_START},baseLimited:true,chests:0,stardust:0,dupes:{},currentPack:'base:1',market:null,gifted:[],bought:[],shopPicks:[],pastLives:{},nameOverrides:{},freeUsed:[],giftDay:null,trophy:null,level:{lv:1,charge:0},parked:{},tenMode:'quick',newsSeen:'',gacha:E.newPity(),allOpenUsed:false};
+  const fresh={pool:ANIME.poolTag,keys:[],favorites:[],pending:null,draws:0,sound:true,guideSeen:false,packs:{'base:1':BASE_START},baseLimited:true,chests:0,stardust:0,dupes:{},currentPack:'base:1',market:null,gifted:[],bought:[],shopPicks:[],pastLives:{},nameOverrides:{},freeUsed:[],giftDay:null,trophy:null,level:{lv:1,charge:0},parked:{},tenMode:'quick',newsSeen:'',gacha:E.newPity(),allOpenUsed:false,kept:[]};
   try{
     const raw=JSON.parse(localStorage.getItem(STORE));
     if(!raw)return fresh;
@@ -1200,7 +1200,7 @@ function load(){
     let pending=readPending(raw.pending);
     const parked=Object.fromEntries(Object.entries(raw.parked&&typeof raw.parked==='object'?raw.parked:{}).filter(([k])=>validPackKey(k)).map(([k,p])=>[k,readPending(p)]).filter(([,p])=>p).slice(0,80));
     if(pending&&!pending.rest&&packCards(pending.pack)<=1)pending.rest=[];
-    return {pool:ANIME.poolTag,keys,favorites,pending,draws:Number.isSafeInteger(raw.draws)&&raw.draws>=0?raw.draws:0,sound:raw.sound!==false,guideSeen:raw.guideSeen===true,packs,currentPack,market,gifted,bought,shopPicks,pastLives,nameOverrides,freeUsed,giftDay,trophy,level,parked,baseLimited:true,chests:Number.isSafeInteger(raw.chests)&&raw.chests>=0?raw.chests:0,stardust,dupes,tenMode:raw.tenMode==='single'?'single':'quick',newsSeen:typeof raw.newsSeen==='string'?raw.newsSeen.slice(0,20):'',gacha:E.readPity(raw.gacha,keys.some(key=>ANIME.card(key)?.tier===4)),allOpenUsed:raw.allOpenUsed===true};
+    return {pool:ANIME.poolTag,keys,favorites,pending,draws:Number.isSafeInteger(raw.draws)&&raw.draws>=0?raw.draws:0,sound:raw.sound!==false,guideSeen:raw.guideSeen===true,packs,currentPack,market,gifted,bought,shopPicks,pastLives,nameOverrides,freeUsed,giftDay,trophy,level,parked,baseLimited:true,chests:Number.isSafeInteger(raw.chests)&&raw.chests>=0?raw.chests:0,stardust,dupes,tenMode:raw.tenMode==='single'?'single':'quick',newsSeen:typeof raw.newsSeen==='string'?raw.newsSeen.slice(0,20):'',gacha:E.readPity(raw.gacha,keys.some(key=>ANIME.card(key)?.tier===4)),allOpenUsed:raw.allOpenUsed===true,kept:Array.isArray(raw.kept)?[...new Set(raw.kept.filter(key=>typeof key==='string'))].slice(0,40):[]};
   }catch{
     storageIssue=true;
     return fresh;
@@ -2378,6 +2378,9 @@ dialog.addEventListener('click',event=>{
   if(namePackKind()==='namesake'&&!ANIME.hasHan(name)){byId('pastMessage').textContent='请输入带汉字的名字';return;}
   pastName=name;pending=null;save.pending=null;dialog.close();
 });
+// 全开 name packs take a random name (the player did not type one)
+const RANDOM_NAMES=['小明','小红','阿杰','小美','老王','阿强','小芳','大伟','小雨','子轩','梓涵','一诺','浩然','思远','嘉怡','欣怡','宇航','梦琪','俊杰','雅静'];
+const randomName=()=>RANDOM_NAMES[Math.floor(Math.random()*RANDOM_NAMES.length)];
 function parkPending(){ // set the pre-drawn pack aside, untouched, until the player comes back to it
   if(!pending||!save.pending)return;
   (save.parked??={})[save.pending.pack??'base:1']=save.pending;pending=null;save.pending=null;
@@ -3491,28 +3494,16 @@ var multiButton=byId('multiOpen'),multi=null,MULTI_TILES=60;
 // 全开: the button appears from MULTI_MIN packs (upstream shows it from 2 on).
 const MULTI_MIN=2;
 const ALL_OPEN_MAX=500; // 一次最多开这么多包（上游同值）
-function multiPacks(){return ownedPacks().filter(key=>!ANIME.isNamePack(key)&&shownCount(key)>0);}
+function multiPacks(){return ownedPacks().filter(key=>shownCount(key)>0&&!isKept(key));}
 function multiTotal(){return multiPacks().reduce((n,key)=>n+shownCount(key),0);}
 function renderMulti(){if(multiButton)multiButton.hidden=multiTotal()<MULTI_MIN;}
-// 全开要收费：第一次免费，之后每包 1 星辰，一次最多收 E.ALL_OPEN_CAP（anime-economy.js allOpenPlan）
-const allPlan=()=>E.allOpenPlan(multiTotal(),save.stardust??0,!save.allOpenUsed);
+// 全开不收费：点一下直接把手里的包全部开完（名字包随机取个名字）
 function multiReady(){return !opening&&!swapping&&!grip&&progress===0&&levelDialog.hidden&&screen==='home'&&!chestBusy&&multiTotal()>=2;}
 multiButton.addEventListener('click',event=>{
   event.stopPropagation();
   if(!multiReady()||dialog.open)return;
   sfx('nav');
-  const n=multiTotal(),plan=allPlan(),free=!save.allOpenUsed;
-  const notes=[
-    free?'第一次全开免费；之后每包 1 星辰，一次最多收 '+E.ALL_OPEN_CAP+' 星辰':'每包 1 星辰，一次最多收 '+E.ALL_OPEN_CAP+' 星辰',
-    '和手撕一样加经验、掉宝箱；宝箱留给你自己开',
-  ];
-  if(n>ALL_OPEN_MAX)notes.push(`一次最多开 ${ALL_OPEN_MAX} 包，剩下的下次再开`);
-  else if(plan.packs<n&&plan.packs>0)notes.unshift(`星辰只够开 ${number(plan.packs)} 包，剩下的留到下次`);
-  if(!plan.packs)notes.unshift('星辰不够：每包 1 星辰');
-  if(ownedPacks().some(key=>ANIME.isNamePack(key)&&shownCount(key)>0))notes.push('名字包不参与全开');
-  const label=plan.cost?`花 ${number(plan.cost)} 星辰，开 ${number(plan.packs)} 包`:`免费开 ${number(plan.packs)} 包`;
-  const go=plan.packs?`<div class="share-actions"><button type="button" class="claim" data-all-go>${label}</button></div>`:'';
-  openDialog('全开',`<p class="gift-lead">能全开的包一共 ${number(n)} 包</p>${go}${notes.map(t=>`<p class="quick-note">${t}</p>`).join('')}`);
+  startMulti(Math.min(multiTotal(),ALL_OPEN_MAX)); // 直接全开，不弹窗、不收费
 });
 dialog.addEventListener('click',event=>{
   if(!event.target.closest('[data-all-go]'))return;
@@ -3521,14 +3512,12 @@ dialog.addEventListener('click',event=>{
   if(!plan.packs)return;
   startMulti(plan.packs,plan.cost);
 });
-function startMulti(limit,cost=0){
+function startMulti(limit){
   limit=Math.min(Math.floor(limit)||0,multiTotal()); // never more than what the tray actually holds
   if(!multiReady()||!(limit>0))return;
-  if(cost>0){if((save.stardust??0)<cost)return;save.stardust-=cost;}
-  save.allOpenUsed=true; // the first run is free, afterwards the fee above applies
   dismissGuide();cancelTearFrame();tenChain=null;
   levelFrom??=levelShown.lv; // the level-up window shows the whole climb once the player is home
-  const sum={title:'全开',packs:0,tiers:[0,0,0,0,0],fresh:[0,0,0,0,0],stardust:0,spent:cost,lv:[save.level.lv,0],chests:save.chests??0};
+  const sum={title:'全开',packs:0,tiers:[0,0,0,0,0],fresh:[0,0,0,0,0],stardust:0,spent:0,lv:[save.level.lv,0],chests:save.chests??0};
   const cards=[],gains=[];
   for(const key of multiPacks()){
     let left=Math.min(shownCount(key),limit-sum.packs);
@@ -3536,10 +3525,16 @@ function startMulti(limit,cost=0){
     if(save.parked?.[key])delete save.parked[key]; // a parked pre-drawn pack is drawn again here
     for(;left>0;left--){
       let people;
+      const kind=String(key).split(':')[0],named=kind==='past'||kind==='namesake';
       if(pending&&save.pending&&(save.pending.pack??BASE_PACK)===key){ // the pack already drawn (left half torn) comes first
         people=[pending,...(save.pending.rest??[]).map(card=>loadPerson(card.key))];
         pending=null;save.pending=null;
         if(people.length<packCards(key))people.push(...drawPack(key).slice(people.length));
+      }else if(named){ // 名字包：随机取一个名字，和手撕时记的一样
+        const name=randomName();
+        people=[kind==='past'?pastLife(name):namesake(name)];
+        if(kind==='past')(save.pastLives??={})[personKey(people[0])]=name;
+        else if(ANIME.sharesName(people[0].id,name))(save.nameOverrides??={})[personKey(people[0])]=name;
       }else people=drawPack(key);
       save.draws++;trophyDay();
       for(const who of people){
@@ -3553,7 +3548,7 @@ function startMulti(limit,cost=0){
     }
   }
   if(!sum.packs)return;
-  if(!save.packs[save.currentPack])save.currentPack=ownedPacks()[0]??BASE_PACK;
+  if(!save.packs[save.currentPack])save.currentPack=ownedPacks().find(key=>!isKept(key))??ownedPacks()[0]??BASE_PACK;
   sum.lv[1]=save.level.lv;sum.chests=(save.chests??0)-sum.chests;
   storeSave();counters();shownFromSave();renderLevel();syncCurrentPack();
   const rounds=[];
@@ -3981,6 +3976,46 @@ byId('marketView').addEventListener('click',event=>{
 
 /* ---------- pack tray: the other packs wait in a shallow groove under the pack ---------- */
 const tray=byId('tray'),trayWrap=byId('trayWrap');
+/* ---------- 保留区：长按托盘里的包放进保留区，长按保留区的包取出来 ---------- */
+let trayLongPress=false,longPressTimer=0;
+function stopLongPress(){clearTimeout(longPressTimer);longPressTimer=0;}
+trayWrap.addEventListener('pointerdown',event=>{
+  const pack=event.target.closest('[data-pack]');
+  if(!pack||screen!=='home'||dialog.open)return;
+  const key=pack.dataset.pack;
+  stopLongPress();
+  longPressTimer=setTimeout(()=>{
+    if(!save.packs[key])return;
+    trayLongPress=true;
+    setKept(key,!isKept(key));
+    sfx('claim');
+    setTimeout(()=>{trayLongPress=false;},700);
+  },480);
+},{passive:true});
+for(const type of ['pointerup','pointercancel','pointermove','pointerleave'])trayWrap.addEventListener(type,event=>{
+  if(type==='pointermove'){
+    const pack=event.target.closest('[data-pack]');
+    if(pack&&Math.abs(event.movementX)+Math.abs(event.movementY)>10)stopLongPress();
+    return;
+  }
+  stopLongPress();
+},{passive:true});
+trayWrap.addEventListener('click',event=>{ // a long press must not also pick the pack
+  if(!trayLongPress)return;
+  event.stopPropagation();event.preventDefault();
+},true);
+byId('keepTray').addEventListener('click',event=>{
+  const chip=event.target.closest('[data-pack]');
+  if(!chip||trayLongPress)return;
+  sfx('tick');selectPack(chip.dataset.pack);
+});
+byId('keepHint').addEventListener('click',()=>{
+  if(dialog.open||screen!=='home')return;
+  sfx('nav');
+  openDialog('保留区','<p class="gift-lead">放进保留区的包，全开不会动它们</p><p class="quick-note">长按托盘里的卡包 0.5 秒，就放进保留区；长按保留区里的包，就取出来</p><p class="quick-note">保留区的包点一下照样能手动开，快满级的时候可以先攒着</p>');
+});
+
+
 tray.addEventListener('scroll',trayEdges,{passive:true});
 addEventListener('resize',trayEdges);
 tray.addEventListener('wheel',event=>{
@@ -4014,11 +4049,35 @@ const shownCount=key=>Math.max(0,(save.packs[key]??0)-(chestIncoming[key]??0));
 const packCountLabel=key=>'×'+shownCount(key);
 function ownedPacks(){const keys=Object.keys(save.packs).filter(key=>save.packs[key]>0);return keys.includes('base:1')?['base:1',...keys.filter(k=>k!=='base:1')]:keys;}
 const hasPack=()=>save.packs[save.currentPack]>0;
+// 保留区：放进来的包不参与全开，点一下照样能手动开
+const keptSet=()=>new Set(save.kept??[]);
+const isKept=key=>keptSet().has(key);
+function setKept(key,on){
+  const kept=new Set(save.kept??[]);
+  if(on)kept.add(key);else kept.delete(key);
+  save.kept=[...kept];storeSave();renderTray();
+}
+// 选一张托盘/保留区的包（保留区的包没有 swap 动画，直接换）
+function selectPack(key){
+  if(!save.packs[key])return;
+  save.currentPack=key;storeSave();
+  paintPackTextures();wakePack();renderTray();renderPile();
+}
+function renderKeepStrip(){
+  const box=byId('keepTray'),shell=byId('keepShell');
+  if(!box||!shell)return;
+  const kept=ownedPacks().filter(key=>key!==save.currentPack&&isKept(key));
+  box.querySelectorAll('canvas').forEach(unmountMiniPack);
+  box.innerHTML=kept.map(key=>`<button type="button" class="keep-chip" role="listitem" data-pack="${safe(key)}" aria-label="${safe(packKind(key).name)}，长按移出保留区"><b>${safe(packKind(key).name)}</b><i>${packCountLabel(key)}</i></button>`).join('');
+  shell.hidden=!ownedPacks().length;
+  shell.classList.toggle('keep-empty',!kept.length);
+  trayWrap.classList.toggle('tray-only-keep',!tray.children.length&&kept.length>0);
+}
 function renderTray(){
-  const others=ownedPacks().filter(key=>key!==save.currentPack),wanted=new Set(others);
+  const others=ownedPacks().filter(key=>key!==save.currentPack&&!isKept(key)),wanted=new Set(others);
   const existing=new Map([...tray.children].map(slot=>[slot.dataset.pack,slot]));
   let added=false;
-  trayWrap.hidden=false;trayWrap.classList.toggle('tray-none',!others.length);
+  trayWrap.hidden=false;trayWrap.classList.toggle('tray-none',!others.length&&!ownedPacks().some(key=>key!==save.currentPack&&isKept(key)));
   // A removed pack is the only canvas we discard. Existing canvases keep their GPU-rendered pixels.
   for(const [key,slot] of existing){if(wanted.has(key))continue;
     const canvas=slot.querySelector('canvas');unmountMiniPack(canvas);slot.remove();existing.delete(key);
@@ -4042,6 +4101,7 @@ function renderTray(){
   }
   // No warming/texture upload/thumbnail reconstruction just because the player returns home.
   if(added)warmPackLabels(ownedPacks());
+  renderKeepStrip();
   renderPile();kickMini();
 }
 // how many of the floating pack are left, shown beside it
@@ -4236,9 +4296,8 @@ function savePicture(canvas,button){
   },'image/png');
 }
 // ---- gift ----
-const GIFT_DAILY_LIMIT=3;
 const giftToday=()=>{const day=dayKey();if(save.giftDay?.day!==day)save.giftDay={day,count:0};return save.giftDay;};
-const giftQuota=today=>`今日已领取 ${Math.min(today.count,GIFT_DAILY_LIMIT)} / ${GIFT_DAILY_LIMIT} 份礼物`;
+const giftQuota=today=>`今日已领取 ${today.count} 份礼物`;
 let giftPending=null;
 function openGift(){
   giftPending=null;
@@ -4248,7 +4307,6 @@ async function redeemGift(text){
   const say=t=>{byId('giftMessage').textContent=t;};
   const today=giftToday();
   byId('giftQuota').textContent=giftQuota(today);
-  if(today.count>=GIFT_DAILY_LIMIT){say('今日礼物已领完');return;}
   const card=giftSeal.decode(text);
   if(!card){say('无法识别');return;}
   const key=String(card.id);
@@ -4264,7 +4322,6 @@ function confirmGift(button){
   const pending=giftPending;if(!pending||button.disabled)return;
   const today=giftToday();
   button.disabled=true;
-  if(today.count>=GIFT_DAILY_LIMIT){byId('giftMessage').textContent='今日礼物已领完';return;}
   giftPending=null;
   const {key}=pending;
   if(save.keys.includes(key)){byId('giftMessage').textContent='已拥有这张卡';return;}
@@ -4286,8 +4343,7 @@ dialog.addEventListener('click',event=>{
   if(gift?.dataset.gift==='photo'){
     const today=giftToday();
     byId('giftQuota').textContent=giftQuota(today);
-    if(today.count>=GIFT_DAILY_LIMIT){byId('giftMessage').textContent='今日礼物已领完';return;}
-    byId('giftFile').click();
+      byId('giftFile').click();
   }
   if(gift?.dataset.gift==='confirm')confirmGift(gift);
 });

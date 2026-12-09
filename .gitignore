@@ -27,3 +27,6 @@ _ur-bgm/
 _tmp_*/
 _upstream3/
 *-summary.png
+
+# 临时抓取脚本
+_crawl/

@@ -1893,3 +1893,22 @@ html.dark :is(dialog,.update-bar) .claim:not(.danger){color:var(--accent-ink);ba
 .ur-art-option{display:flex;flex-direction:column;align-items:center;gap:8px;padding:8px 8px 10px;border:0;border-radius:14px;background:var(--panel-2);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink-2);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 .ur-art-option img{width:100%;aspect-ratio:3/4;object-fit:cover;object-position:50% 3%;border-radius:10px;background:var(--panel);display:block}
 .ur-art-option[aria-pressed=true]{background:var(--accent-soft);box-shadow:inset 0 0 0 2px var(--accent);color:var(--accent-text)}
+
+/* 保留区：托盘右边一个虚线格子，放不参与全开的包 */
+.tray-row{display:flex;align-items:stretch;justify-content:center;gap:8px;max-width:min(92vw,520px);min-width:0}
+.tray-row .tray-shell{flex:0 1 auto;min-width:0}
+.keep-shell{position:relative;flex:0 0 auto;display:flex;align-items:stretch;max-width:42%;min-width:64px;border-radius:22px;border:1.5px dashed var(--line-2);background:color-mix(in srgb,var(--panel-2) 70%,transparent);overflow:hidden}
+.keep-shell[hidden]{display:none}
+.keep-tray{display:flex;align-items:center;gap:6px;overflow-x:auto;padding:4px 6px;max-width:100%;scrollbar-width:none}
+.keep-tray::-webkit-scrollbar{display:none}
+.keep-shell.keep-empty .keep-tray{display:none}
+.keep-chip{flex:none;display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:6px 10px;border:0;border-radius:12px;background:var(--panel);color:var(--ink-2);font:inherit;font-size:11px;font-weight:750;cursor:pointer;max-width:132px}
+.keep-chip b{max-width:112px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.keep-chip i{font-style:normal;font-size:10px;color:var(--dim)}
+.keep-hint{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 12px;border:0;background:none;color:var(--dim);font:inherit;font-size:11px;font-weight:700;cursor:pointer}
+.keep-shell:not(.keep-empty) .keep-hint{display:none}
+.keep-icon{width:24px;height:24px}
+.keep-hint:active{transform:scale(.95)}
+.keep-hint:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:16px}
+/* 只剩保留区时，托盘空架隐藏 */
+.tray-wrap.tray-only-keep .tray-shell{display:none}

@@ -1918,11 +1918,8 @@ html.dark :is(dialog,.update-bar) .claim:not(.danger){color:var(--accent-ink);ba
 
 /* 保留区的进出动画：抬起淡出 → 目标弹出 → 格子光圈 */
 @keyframes keep-lift{0%{transform:none;opacity:1}60%{transform:translateY(-10px) scale(1.06);opacity:1}100%{transform:translateY(-18px) scale(.65);opacity:0}}
-.tray-pack.keep-leaving{animation:keep-lift .18s ease-out forwards;pointer-events:none}
 @keyframes keep-pop{0%{transform:scale(.3);opacity:0}60%{transform:scale(1.08);opacity:1}100%{transform:scale(1);opacity:1}}
-.keep-chip.keep-pop,.tray-pack.keep-pop{animation:keep-pop .32s cubic-bezier(.16,1,.3,1) both}
 @keyframes keep-pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 55%,transparent);border-color:var(--accent)}100%{box-shadow:0 0 0 14px transparent;border-color:var(--line-2)}}
-.keep-shell.keep-pulse{animation:keep-pulse .5s ease-out}
 
 /* 全开汇总：卡格下面的「再显示 N 张」（滑到底部才看到） */
 .ten-more{margin:18px auto 4px;display:grid;gap:8px;justify-items:center;max-width:min(92vw,520px)}
@@ -1936,14 +1933,6 @@ html.dark :is(dialog,.update-bar) .claim:not(.danger){color:var(--accent-ink);ba
 .pick-jump:active{transform:scale(.96)}
 
 /* 拖动卡包：拖起来的影子 + 放下的目标高亮 */
-.keep-ghost{position:fixed;left:0;top:0;z-index:90;pointer-events:none;border-radius:10px;object-fit:fill;
-  box-shadow:0 22px 44px -18px #000000cc,0 0 0 1px #ffffff22 inset;transition:transform .05s linear;will-change:transform}
-.keep-ghost-plain{background:var(--panel-2);border-radius:10px}
-body.pack-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
-.tray-pack.pack-lifted{opacity:.22;filter:saturate(.4)}
-.keep-shell.drop-hot{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 18%,transparent);transform:scale(1.04)}
-.tray-wrap.drop-hot .tray-shell{outline:2px solid var(--accent);outline-offset:3px;border-radius:22px}
-.tray-wrap.drop-dull .tray,.keep-shell.drop-dull{opacity:.45}
 /* 保留区里的卡包：和托盘同一套卡包图，只是小一号 */
 .keep-tray .tray-pack{gap:0}
 .keep-tray .tray-art{width:40px;height:56px}
@@ -1953,12 +1942,6 @@ body.pack-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 .keep-shell:not(.keep-empty)::before{content:'保留区';position:absolute;top:4px;left:0;right:0;text-align:center;font-size:9.5px;font-weight:750;letter-spacing:.04em;color:var(--dim);pointer-events:none}
 .keep-shell:not(.keep-empty) .keep-tray{padding-top:16px}
 
-/* 全开演出：播放 / 直接看结果 */
-.show-options{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
-.show-option{height:42px;border-radius:14px;border:1.5px solid var(--line-2);background:var(--panel);color:var(--ink-2);font:inherit;font-size:13px;font-weight:750;cursor:pointer}
-.show-option[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,var(--panel));color:var(--accent-ink);box-shadow:0 0 0 1px var(--accent) inset}
-.show-option:active{transform:scale(.97)}
-.show-note{margin:8px 0 0;font-size:11.5px;color:var(--dim)}
 /* 卡片页底部：所属作品的收集进度 */
 .work-link{display:flex;align-items:center;gap:8px;width:100%;max-width:420px;margin:10px auto 6px;padding:10px 14px;
   border:1px solid var(--line-2);border-radius:16px;background:var(--panel);color:var(--ink-2);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
@@ -1982,3 +1965,17 @@ body.pack-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 
 /* 分享图：和上游一样限高 62vh */
 .share-picture.progress-picture{max-height:62vh;width:auto;max-width:100%;margin:0 auto;display:block}
+
+/* 保留区拖动（上游 tray.js 的样式） */
+.keep-ghost{position:fixed;z-index:70;pointer-events:none;border-radius:4px;filter:drop-shadow(0 10px 12px color-mix(in srgb,var(--shadow) 45%,transparent));will-change:transform}
+.lifted{visibility:hidden}
+.keep-shell.over{border-style:solid;transform:scale(1.04)}
+.over-tray .tray-shell{border-radius:22px;outline:2px solid var(--accent);outline-offset:2px}
+.lift-in .keep-shell{border-color:var(--accent);background:var(--accent-soft)}
+/* 设置：分段按钮（上游样式） */
+.setting-row{margin-top:4px}
+.setting-name{margin:0 0 10px;font-size:13px;font-weight:750;letter-spacing:.06em;color:var(--ink)}
+.setting-seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.setting-seg button{height:42px;border:0;border-radius:12px;background:var(--panel-2);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink-2);font:inherit;font-size:13.5px;font-weight:700;cursor:pointer}
+.setting-seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent-text);box-shadow:inset 0 0 0 1.5px var(--accent)}
+.setting-note{margin:8px 0 0;font-size:12px;color:var(--ink-2)}

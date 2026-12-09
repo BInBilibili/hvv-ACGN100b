@@ -4190,102 +4190,89 @@ byId('marketView').addEventListener('click',event=>{
 });
 
 /* ---------- pack tray: the other packs wait in a shallow groove under the pack ---------- */
-const tray=byId('tray'),trayWrap=byId('trayWrap');
-/* ---------- 保留区：长按托起卡包，拖到另一侧松手（上游同款拖动） ---------- */
-let trayLongPress=false,longPressTimer=0,packDrag=null;
-function stopLongPress(){clearTimeout(longPressTimer);longPressTimer=0;}
-const keepTrayEl=byId('keepTray');
-function packSlot(key){
-  return tray.querySelector(`[data-pack="${CSS.escape(key)}"]`)??keepTrayEl?.querySelector(`[data-pack="${CSS.escape(key)}"]`)??null;
+const tray=byId('tray'),trayWrap=byId('trayWrap'),keepTray=byId('keepTray');
+/* ---------- 保留区：上游 tray.js 的 drag-to-keep 手势 ---------- */
+const keepShellEl=byId('keepShell');
+// 上游 packThumb(key)：这里直接用托盘里那张 canvas 的像素
+function packThumbOf(item){
+  const canvas=item?.querySelector('canvas');
+  try{return canvas?canvas.toDataURL('image/png'):'';}catch{return '';}
 }
-// the lifted pack's picture: the mini canvas already holds its pixels
-function packGhostFrom(slot){
-  const ghost=document.createElement('img');
-  ghost.className='keep-ghost';ghost.alt='';ghost.draggable=false;
-  const canvas=slot.querySelector('canvas');
-  try{if(canvas)ghost.src=canvas.toDataURL('image/png');}catch{}
-  if(!ghost.src)ghost.classList.add('keep-ghost-plain');
-  return ghost;
-}
-function dropTargets(){ // which shell accepts the pack right now
-  const keep=isKept(packDrag?.key??'');
-  return {into:keep?trayWrap:byId('keepShell'),out:keep?byId('keepShell'):trayWrap};
-}
-function startPackDrag(slot,event){
-  const key=slot.dataset.pack;
-  if(!save.packs[key])return;
-  const r=slot.getBoundingClientRect();
-  const ghost=packGhostFrom(slot);
-  ghost.style.width=r.width+'px';ghost.style.height=r.height+'px';
-  document.body.appendChild(ghost);
-  packDrag={key,ghost,kept:isKept(key),slot,dx:event.clientX-r.left,dy:event.clientY-r.top,over:false};
-  ghost.style.transform=`translate(${r.left}px,${r.top}px) scale(1.04)`;
-  slot.classList.add('pack-lifted');
-  document.body.classList.add('pack-dragging');
-  sfx('charge');
-}
-function movePackDrag(event){
-  if(!packDrag)return;
-  const {ghost,dx,dy}=packDrag;
-  ghost.style.transform=`translate(${event.clientX-dx}px,${event.clientY-dy}px) scale(1.08) rotate(-2deg)`;
-  const {into,out}=dropTargets();
-  for(const el of [into,out])if(el)el.classList.remove('drop-hot');
-  if(!into)return;
-  const r=into.getBoundingClientRect(),pad=10;
-  const over=event.clientX>r.left-pad&&event.clientX<r.right+pad&&event.clientY>r.top-pad&&event.clientY<r.bottom+pad;
-  packDrag.over=over;
-  into.classList.toggle('drop-hot',over);
-  if(out)out.classList.toggle('drop-dull',over);
-}
-function endPackDrag(){
-  const d=packDrag;if(!d)return;
-  packDrag=null;stopLongPress();
-  const shell=byId('keepShell');
-  for(const el of [shell,trayWrap])if(el){el.classList.remove('drop-hot','drop-dull');}
-  document.body.classList.remove('pack-dragging');
-  d.slot.classList.remove('pack-lifted');
-  d.ghost.remove();
-  if(d.over){ // dropped on the other side
-    animateKeep(d.key);
-    sfx('claim');
-  }
-  setTimeout(()=>{trayLongPress=false;},400);
-}
+let lift=null,trayLift=false;
+const HOLD=380;
+const canLift=()=>!swapping&&!opening&&!grip&&progress===0&&screen==='home'&&!chestBusy&&!dialog.open;
+trayWrap.addEventListener('contextmenu',event=>{if(event.target.closest('[data-pack]'))event.preventDefault();});
+trayWrap.addEventListener('touchmove',event=>{if(trayLift)event.preventDefault();},{passive:false});
 trayWrap.addEventListener('pointerdown',event=>{
-  const pack=event.target.closest('[data-pack]');
-  if(!pack||screen!=='home'||dialog.open||packDrag)return;
-  const key=pack.dataset.pack;
-  const x=event.clientX,y=event.clientY;
-  stopLongPress();
-  longPressTimer=setTimeout(()=>{
-    if(!save.packs[key])return;
-    trayLongPress=true;
-    startPackDrag(pack,{clientX:x,clientY:y});
-    if(navigator.vibrate)try{navigator.vibrate(8);}catch{}
-  },360);
-},{passive:true});
-addEventListener('pointermove',event=>{
-  if(packDrag){movePackDrag(event);return;}
-  if(!longPressTimer)return;
-  stopLongPress();
-},{passive:true});
-addEventListener('pointerup',()=>{ if(packDrag)endPackDrag(); else stopLongPress(); },{passive:true});
-addEventListener('pointercancel',()=>{ if(packDrag)endPackDrag(); else stopLongPress(); },{passive:true});
-// while a pack is lifted the page must not scroll under it
-addEventListener('touchmove',event=>{ if(packDrag)event.preventDefault(); },{passive:false});
-trayWrap.addEventListener('click',event=>{ // a lift is not a pick
-  if(!trayLongPress)return;
-  event.stopPropagation();event.preventDefault();
-},true);
-keepTrayEl.addEventListener('click',event=>{
-  const chip=event.target.closest('[data-pack]');
-  if(!chip||trayLongPress)return;
-  sfx('tick');selectPack(chip.dataset.pack);
+  if(event.button!==0||!event.isPrimary||trayLift)return;
+  const item=event.target.closest('[data-pack]');
+  if(!item||!canLift())return;
+  lift={item,key:item.dataset.pack,x:event.clientX,y:event.clientY,id:event.pointerId,up:false,kept:keepTray.contains(item)};
+  lift.timer=setTimeout(()=>{if(lift&&!lift.up)pickUp(lift.x,lift.y);},HOLD);
 });
-byId('keepHint').addEventListener('click',()=>{
-  if(dialog.open||screen!=='home')return;
+function pickUp(x,y){
+  const L=lift,canvas=L.item.querySelector('canvas');
+  clearTimeout(L.timer);
+  if(!canLift()||!canvas||chestIncoming[L.key]||!save.packs[L.key]||L.key===save.currentPack){lift=null;return;}
+  L.up=true;trayLift=true;
+  const r=canvas.getBoundingClientRect(),w=r.width*.9,h=w/.693;
+  const ghost=document.createElement('img');ghost.className='keep-ghost';ghost.alt='';ghost.src=packThumbOf(L.item);
+  Object.assign(ghost.style,{left:r.left+r.width/2-w/2+'px',top:r.top+r.height/2-h/2+'px',width:w+'px',height:h+'px'});
+  document.body.appendChild(ghost);
+  L.item.classList.add('lifted');keepShellEl.hidden=false;trayWrap.classList.add('keep-on','lifting',L.kept?'lift-out':'lift-in');
+  const b=keepShellEl.getBoundingClientRect();
+  Object.assign(L,{ghost,shellRect:b,ox:r.left+r.width/2-x,oy:r.top+r.height/2-y,cx:r.left+r.width/2,cy:r.top+r.height/2});
+  sfx('flip');navigator.vibrate?.(12);
+  carry(x,y);
+}
+function carry(x,y){
+  const L=lift,b=L.shellRect||keepShellEl.getBoundingClientRect(),pad=14;
+  const inside=x>b.left-pad&&x<b.right+pad&&y>b.top-pad&&y<b.bottom+pad;
+  L.over=L.kept?!inside:inside;
+  keepShellEl.classList.toggle('over',!L.kept&&L.over);trayWrap.classList.toggle('over-tray',L.kept&&L.over);
+  L.ghost.style.transform=`translate3d(${x+L.ox-L.cx}px,${y+L.oy-L.cy}px,0) rotate(${L.over?0:-6}deg) scale(${L.over?.85:1.12})`;
+}
+function dropPack(L,cancel){
+  keepShellEl.classList.remove('over');trayWrap.classList.remove('lifting','lift-in','lift-out','over-tray');
+  const ghost=L.ghost,done=()=>{ghost.remove();L.item.classList.remove('lifted');trayLift=false;renderTray();};
+  if(!cancel&&L.over&&save.packs[L.key]&&L.key!==save.currentPack){
+    sfx('claim');setKept(L.key,!L.kept);
+    const slot=trayWrap.querySelector(`[data-pack="${CSS.escape(L.key)}"]`),b=(slot??keepShellEl).getBoundingClientRect();
+    ghost.style.transition='transform .22s ease-in,opacity .22s ease-in';
+    ghost.style.transform=`translate3d(${b.left+b.width/2-L.cx}px,${b.top+b.height/2-L.cy}px,0) scale(.6)`;ghost.style.opacity='0';
+  }else{
+    ghost.style.transition='transform .25s var(--ease)';ghost.style.transform='none';
+  }
+  setTimeout(done,motion.matches?0:260);
+}
+addEventListener('pointermove',event=>{
+  if(!lift||event.pointerId!==lift.id)return;
+  if(lift.up){carry(event.clientX,event.clientY);return;}
+  const dx=event.clientX-lift.x,dy=event.clientY-lift.y;
+  if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)*1.3)pickUp(event.clientX,event.clientY);
+  else if(Math.abs(dx)>8&&Math.abs(dx)>=Math.abs(dy)){clearTimeout(lift.timer);lift=null;}
+});
+const endLift=cancel=>event=>{
+  if(!lift||event.pointerId!==lift.id)return;
+  const L=lift;lift=null;clearTimeout(L.timer);
+  if(!L.up)return;
+  const block=e=>{e.stopPropagation();e.preventDefault();};
+  addEventListener('click',block,{capture:true});setTimeout(()=>removeEventListener('click',block,{capture:true}),0);
+  dropPack(L,cancel);
+};
+addEventListener('pointerup',endLift(false));
+addEventListener('pointercancel',endLift(true));
+// 点空格子给说明（上游 keep shell 的 click）
+keepShellEl.addEventListener('click',event=>{
+  if(event.target.closest('[data-pack]')||dialog.open||screen!=='home')return;
+  if(!keepShellEl.classList.contains('keep-empty'))return;
   sfx('nav');
-  openDialog('保留区','<p class="gift-lead">放进保留区的包，全开不会动它们</p><p class="quick-note">长按托盘里的卡包，托起来后拖进右边这一格；长按保留区里的包，拖回托盘就取出来</p><p class="quick-note">保留区的包点一下照样能手动开，快满级的时候可以先攒着</p>');
+  openDialog('保留区','<p class="gift-lead">把托盘里的卡包拖到这里，全开就不开它</p><p class="quick-note">按住卡包，或者往上一提，就能拖动；这一种包会全部放进来，之后新得到的也直接放进来</p><p class="quick-note">保留区的包点一下照样能手动开；拖回托盘就恢复</p>');
+});
+keepTray.addEventListener('click',event=>{
+  const chip=event.target.closest('[data-pack]');
+  if(!chip||trayLift)return;
+  sfx('tick');selectPack(chip.dataset.pack);
 });
 
 tray.addEventListener('scroll',trayEdges,{passive:true});
@@ -5477,7 +5464,7 @@ function showSettings(){
   const option=(style,label)=>`<button type="button" class="ur-art-option" data-ur-art="${style}" aria-pressed="${(style==='ai')===s.urArt}"><img src="${style==='ai'?`assets/cards/${id}.webp`:`assets/ur-bgm/${id}.webp`}" alt="" decoding="async"><span>${label}</span></button>`;
   openDialog('设置',`<div class="settings-list">
     <div class="setting-block"><p class="setting-name">UR 卡面</p><div class="ur-art-options" role="group" aria-label="UR 卡面">${option('bgm','原图')}${option('ai','AI 图')}</div></div>
-    <div class="setting-block"><p class="setting-name">全开演出</p><div class="show-options" role="group" aria-label="全开演出"><button type="button" class="show-option" data-all-play="1" aria-pressed="${s.allOpenPlay?'true':'false'}">播放</button><button type="button" class="show-option" data-all-play="0" aria-pressed="${s.allOpenPlay?'false':'true'}">直接看结果</button></div><p class="show-note">播放时 SSR、UR 先扣着，点一下揭晓</p></div>
+    <div class="setting-row"><p class="setting-name">全开演出</p><div class="setting-seg" role="group" aria-label="全开演出"><button type="button" data-all-show="true" aria-pressed="${s.allOpenPlay?'true':'false'}">播放</button><button type="button" data-all-show="false" aria-pressed="${s.allOpenPlay?'false':'true'}">直接看结果</button></div><p class="setting-note">播放时 SSR、UR 先扣着，点一下揭晓</p></div>
     <label class="setting-row"><span class="setting-text"><b>严格人气决定稀有度</b><small>按人气名次重排：前 ${number(ANIME.tierSize(4))} 名 UR，接着 ${number(ANIME.tierSize(3))} 名 SSR、${number(ANIME.tierSize(2))} 名 SR、${number(ANIME.tierSize(1))} 名 R，其余 ${number(ANIME.tierSize(0))} 名 N</small></span><input type="checkbox" class="setting-switch" id="settingStrictTiers" ${s.strictTiers?'checked':''}></label>
   </div>`);
 }
@@ -5525,13 +5512,13 @@ dialog.addEventListener('click',event=>{
   applyUrArtLive();
 });
 dialog.addEventListener('click',event=>{
-  const pick=event.target.closest('#dialogBody [data-all-play]');
+  const pick=event.target.closest('#dialogBody [data-all-show]');
   if(!pick)return;
-  const play=pick.dataset.allPlay==='1';
-  if(play===readSettings().allOpenPlay)return;
-  try{localStorage.setItem('anime-settings',JSON.stringify(Object.assign(readSettings(),{allOpenPlay:play})));}catch{}
-  for(const b of document.querySelectorAll('#dialogBody [data-all-play]'))b.setAttribute('aria-pressed',String((b.dataset.allPlay==='1')===play));
+  const on=pick.dataset.allShow==='true';
+  if(on===readSettings().allOpenPlay)return;
+  try{localStorage.setItem('anime-settings',JSON.stringify(Object.assign(readSettings(),{allOpenPlay:on})));}catch{}
   sfx('tick');
+  for(const b of byId('dialogBody').querySelectorAll('[data-all-show]'))b.setAttribute('aria-pressed',String(b===pick));
 });
 dialog.addEventListener('change',event=>{
   const el=event.target.closest('#settingStrictTiers');

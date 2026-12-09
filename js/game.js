@@ -4549,9 +4549,8 @@ function showOdds(){
       <div class="odds-row"><span class="rarity SR">SR</span><span>${E.PITY.sr} 抽内必出 SR 或以上</span><b>还差 ${left.sr} 抽</b></div>
       <div class="odds-row"><span class="rarity SSR">SSR</span><span>${E.PITY.ssr} 抽内必出 SSR 或以上</span><b>还差 ${left.ssr} 抽</b></div>
       <div class="odds-row"><span class="rarity UR">UR</span><span>${save.gacha.urSeen?`每 ${E.PITY.ur} 抽必出 UR`:`首张 UR ${E.PITY.urFirst} 抽内必出`}</span><b>还差 ${left.ur} 抽</b></div>
-      <div class="odds-row"><span class="rarity SSR">十连</span><span>十连必出 1 张 SSR 或以上</span><b>每包</b></div>
     </div>
-    <p class="odds-note">注意：清理浏览器记录可能会导致游戏进度丢失！</p>`);
+    <p class="odds-note">每个十连至少 1 张 SSR 或以上。保底跨卡包累计；当前卡包没有那个稀有度时，保底留到下一个有的卡包兑现。<br>注意：清理浏览器记录可能会导致游戏进度丢失！</p>`);
 }
 byId('levelInfo').addEventListener('click',showOdds);
 renderLevel();

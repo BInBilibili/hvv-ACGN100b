@@ -1,0 +1,57 @@
+name: Deploy to GitHub Pages
+
+# 仓库有 6 万多个文件（五万多张卡图），legacy 的 Pages 构建会超时失败，
+# 这里改用 Actions 部署：只上传站点真正需要的文件，几分钟出结果。
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Collect the site files
+        run: |
+          mkdir -p _site
+          rsync -a \
+            --include='index.html' \
+            --include='.nojekyll' \
+            --include='js/***' \
+            --include='css/***' \
+            --include='data/***' \
+            --include='assets/***' \
+            --exclude='*' \
+            ./ _site/
+          cp .nojekyll _site/.nojekyll
+          du -sh _site
+          find _site -type f | wc -l
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4

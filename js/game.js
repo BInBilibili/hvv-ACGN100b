@@ -2732,7 +2732,7 @@ function renderWorkDetail(){
     <h3 class="wh-title">${safe(info.title)}</h3>${meta?`<p class="wh-meta">${safe(meta)}</p>`:''}
     <div class="wh-progress"><span class="wh-count">已收集 <b>${number(n)}</b> / ${number(info.size)}</span>${workBar(n,info.size)}</div>
     <div class="wh-tiers">${[4,3,2,1,0].filter(t=>totals[t]).map(t=>`<span class="tier-count${have[t]===totals[t]?' done':''}"><span class="rarity ${RARITIES[t].key}">${RARITIES[t].key}</span>${number(have[t])}/${number(totals[t])}</span>`).join('')}</div>
-    <div class="wh-actions"><button type="button" class="wh-action" data-work-share="${w}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4M5 14v5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5"/></svg><span>分享</span></button><button type="button" class="wh-action" data-work-buy="${w}"${n>=info.size?' disabled':''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h13m0 0-3-3m3 3-3 3M20 16H7m0 0 3-3m-3 3 3 3"/></svg><span>兑换缺的卡</span></button><button type="button" class="wh-action" data-work-ten="${w}"${ANIME.isWorkCandidate(w)?'':' disabled'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="7" height="14" rx="1.6"/><rect x="13" y="5" width="7" height="14" rx="1.6"/></svg><span>自选十连</span><b class="wh-cost">${number(E.SHOP.pickWork)}</b></button></div>`;
+    <div class="wh-actions"><button type="button" class="wh-action" data-work-share="${w}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4M5 14v5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5"/></svg><span>分享</span></button><button type="button" class="wh-action" data-work-buy="${w}"${n>=info.size?' disabled':''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h13m0 0-3-3m3 3-3 3M20 16H7m0 0 3-3m-3 3 3 3"/></svg><span>兑换缺的卡</span></button><button type="button" class="wh-action" data-work-ten="${w}"${ANIME.isWorkCandidate(w)?'':' disabled'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="7" height="14" rx="1.6"/><rect x="13" y="5" width="7" height="14" rx="1.6"/></svg><span>自选十连</span><b class="wh-cost">${number(workTenPrice(w))}</b></button></div>`;
   const ownedSet=new Set(save.keys),ids=ANIME.workCardIds(w); // highest tier first
   const order=[...ids.filter(id=>ownedSet.has(String(id))),...ids.filter(id=>!ownedSet.has(String(id)))];
   workPage=renderPager(workPage,order.length,BINDER_PAGE);
@@ -3133,7 +3133,7 @@ byId('workHead').addEventListener('click',event=>{
   const ten=event.target.closest('[data-work-ten]');
   if(ten){
     const w=Number(ten.dataset.workTen);
-    if((save.stardust??0)<E.SHOP.pickWork){sfx('tick');return;}
+    if((save.stardust??0)<workTenPrice(w)){sfx('tick');return;}
     sfx('claim');
     buyPickedWork(w);
     return;
@@ -3971,7 +3971,7 @@ function renderShop(state=marketState()){
   shop.innerHTML=`<div class="shop-head"><h3>星辰商店</h3><p class="shop-balance">${STAR_ICON}<b data-stardust></b></p></div><p class="shop-note">重复的卡会换成星辰。十连至少 1 张 SSR 或以上，星辰换来的卡不加经验</p>
     <div class="shop-grid">${offers.map(([key,name,id],i)=>`<div class="offer shop-offer${i?'':' shop-random'}" style="--i:${i}"><div class="offer-pack"><canvas data-mini="${key}" aria-hidden="true"></canvas></div><div class="offer-name" title="${safe(name)}">${safe(name)}</div><button type="button" class="claim" data-shop="${id}" data-cost="${costOf(id)}">${price(costOf(id))} 兑换</button></div>`).join('')}</div>
     <div class="shop-picks">
-      <button type="button" class="shop-pick" data-open="works" style="--i:4"><span class="sp-icon">${SHOP_ICONS.works}</span><span class="sp-text"><b>自选作品十连</b><small>任选一部作品，抽它的十张卡</small></span><span class="sp-price">${price(E.SHOP.pickWork)}</span>${CHEVRON}</button>
+      <button type="button" class="shop-pick" data-open="works" style="--i:4"><span class="sp-icon">${SHOP_ICONS.works}</span><span class="sp-text"><b>自选作品十连</b><small>只有 N、R 的作品 30 · 任选一部作品，抽它的十张卡</small></span><span class="sp-price">${price(E.SHOP.pickWork)}</span>${CHEVRON}</button>
       <button type="button" class="shop-pick" data-open="cards" style="--i:5"><span class="sp-icon">${SHOP_ICONS.cards}</span><span class="sp-text"><b>指定兑换</b><small class="sp-tiers">${cardPrices}</small></span>${CHEVRON}</button>
     </div>`;
   shop.querySelectorAll('[data-mini]').forEach((c,i)=>mountMiniPack(c,c.dataset.mini,i*1.1,i%2?.06:-.06));
@@ -4070,8 +4070,10 @@ function renderPicker(append=false){
   renderStardust();
 }
 // 自选作品十连: pay, put the pack in front and tear it at once, so the ten-pull show plays straight away
+// 作品十连的价格：只有 N、R 的作品 30，其余 150
+const workTenPrice=w=>E.pickWorkPrice(ANIME.workTierTotals(w).slice(2).some(n=>n>0));
 function buyPickedWork(w){
-  const pack=shopWorkKey(w),cost=E.SHOP.pickWork;
+  const pack=shopWorkKey(w),cost=workTenPrice(w);
   if(!ANIME.isWorkCandidate(w)||(save.stardust??0)<cost)return;
   addShopPack(pack,cost,true);
   save.currentPack=pack;storeSave();sfx('claim');

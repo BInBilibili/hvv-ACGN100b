@@ -32,8 +32,10 @@ const TEN_PULL_COST=100;
 const TEN=10;
 // The 星辰 shop: random and rotating work ten-pulls at 100, a work of the player's choice at 150, and a card the player
 // does not have yet bought outright (SR 150 / SSR 400 / UR 1,200; N and R are not for sale).
-const SHOP=Object.freeze({random:TEN_PULL_COST,shelfWork:TEN_PULL_COST,pickWork:150,namePack:30,card:Object.freeze([20,50,150,400,1200])});
+const SHOP=Object.freeze({random:TEN_PULL_COST,shelfWork:TEN_PULL_COST,pickWork:150,pickWorkPlain:30,namePack:30,card:Object.freeze([20,50,150,400,1200])});
 const cardPrice=tier=>SHOP.card[tier]||0;
+// 自选作品十连：有 SR 以上的作品 150，只有 N、R 的作品 30（上游同价）
+const pickWorkPrice=hasRare=>hasRare?SHOP.pickWork:SHOP.pickWorkPlain;
 // The packs the shop sells: `base:10` (random) and `work:10:<work>`. Nothing else gives these keys.
 const isStardustPack=key=>key==='base:10'||String(key).startsWith('work:10:');
 // Cards bought with 星辰 give no exp (so no level and no chest): otherwise buying a small work's ten-pull over and over
@@ -130,6 +132,6 @@ function cardDeal({tier,owned,balance}){
   return {ok:true,cost};
 }
 
-return {ODDS_START,ODDS_LIMIT,ODDS_K,levelOdds,NAME_PACK_WEIGHTS,STARDUST,ALL_OPEN_CAP,ALL_OPEN_MAX,allOpenPlan,TEN_PULL_COST,TEN,SHOP,weighted,packWeights,packFloor,rollTier,PITY,newPity,readPity,pityFloor,advancePity,pityLeft,
+return {pickWorkPrice,ODDS_START,ODDS_LIMIT,ODDS_K,levelOdds,NAME_PACK_WEIGHTS,STARDUST,ALL_OPEN_CAP,ALL_OPEN_MAX,allOpenPlan,TEN_PULL_COST,TEN,SHOP,weighted,packWeights,packFloor,rollTier,PITY,newPity,readPity,pityFloor,advancePity,pityLeft,
   stardustFor,cardPrice,isStardustPack,packGivesExp,collect,cardDeal};
 });

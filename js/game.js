@@ -2345,14 +2345,14 @@ function pastLife(name){
   for(const ch of name.normalize('NFKC')){const c=ch.codePointAt(0);a=Math.imul(a^c,0x01000193)>>>0;b=Math.imul(b+c^b>>>15,0x85ebca6b)>>>0;}
   a=Math.imul(a^a>>>16,0xc2b2ae35)>>>0;b=Math.imul(b^b>>>13,0x27d4eb2f)>>>0;
   // the name fixes the tier and the character of each tier: the same name meets the same characters
-  const r=randomFor(a,b),tier=E.rollTier(NAME_PACK_WEIGHTS,r);
+  const r=randomFor(a,b),tier=E.rollTier(NAME_PACK_WEIGHTS,0,r);
   return loadPerson(ANIME.drawPast(name,tier));
 }
 // A character whose name shares a Chinese character with the typed name, at the pack's odds; tiers the name's
 // characters lack are dropped, like a work pack's.
 function namesake(name){
   const there=ANIME.namesakeTiers(name),own=NAME_PACK_WEIGHTS.map((w,t)=>there[t]?w:0);
-  return loadPerson(ANIME.drawNamesake(name,E.rollTier(own.some(w=>w>0)?own:NAME_PACK_WEIGHTS)));
+  return loadPerson(ANIME.drawNamesake(name,E.rollTier(own.some(w=>w>0)?own:NAME_PACK_WEIGHTS,0)));
 }
 // Asks for the name before the pack can be torn. Returns true while the pack is still waiting for it.
 function needsPastName(){

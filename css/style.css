@@ -1985,3 +1985,5 @@ html.dark :is(dialog,.update-bar) .claim:not(.danger){color:var(--accent-ink);ba
 /* 弹窗打开时锁住后面的页面，滚轮只在弹窗里滚 */
 html.dialog-open,html.dialog-open body{overflow:hidden}
 dialog{overscroll-behavior:contain}
+/* 弹窗打开时锁住真正的滚动容器 */
+html.dialog-open #frame>main{overflow-y:hidden}

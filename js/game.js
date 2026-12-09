@@ -2027,6 +2027,8 @@ const dragThreshold=6;
 let grip=null,clickBlocked=false;
 
 const mainViewport=document.querySelector('#frame>main'),sharedDock=byId('sharedDock');
+// 弹窗打开时，滚轮/触摸不许滚后面的页面（真正的滚动容器是 #frame>main）
+const blockScrollerWhileDialog=event=>{if(dialog.open)event.preventDefault();};
 const tabIds={home:'homeButton',binder:'binderButton',trophy:'trophyButton',market:'marketButton'};
 const tabScroll={home:0,binder:0,trophy:0,market:0};
 function updateSharedDock(target){
@@ -3219,6 +3221,8 @@ dialog.addEventListener('click',event=>{
 dialog.addEventListener('click',event=>{const tag=event.target.closest('#dialogBody [data-ability]');if(tag){const fromList=!!event.target.closest('.all-tags');abilityDetails(Number(tag.dataset.ability),fromList?allTags:null);}});
 // A detail opened from the full talent list steps back to the list instead of closing.
 dialog.addEventListener('cancel',event=>{if(dialogBack){event.preventDefault();const back=dialogBack;dialogBack=null;back();}});
+mainViewport.addEventListener('wheel',blockScrollerWhileDialog,{passive:false});
+mainViewport.addEventListener('touchmove',blockScrollerWhileDialog,{passive:false});
 dialog.addEventListener('close',()=>{document.documentElement.classList.remove('dialog-open');if(returnFocus?.isConnected)returnFocus.focus({preventScroll:true});});
 
 if(!initPack3d())showPackFallback();

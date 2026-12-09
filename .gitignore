@@ -26,3 +26,4 @@ _ur-bgm/
 # 临时抓取目录
 _tmp_*/
 _upstream3/
+*-summary.png

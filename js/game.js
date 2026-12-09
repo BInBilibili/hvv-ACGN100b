@@ -3732,7 +3732,10 @@ function buyTenPull(button){
     if((save.stardust??0)<cost)return;
     addShopPack(id+':1',cost);
     save.currentPack=id+':1';
-    storeSave();sfx('claim');checkTrophies();renderMarket(state);
+    storeSave();sfx('claim');checkTrophies();
+    // only refresh the balance and the pack on the home screen: re-rendering the whole market here made the page
+    // jump back to the top, which reads as a reload
+    renderStardust();updateMarketDot();paintPackTextures();wakePack();
     return;
   }
   let key=SHOP_RANDOM;

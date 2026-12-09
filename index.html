@@ -2,6 +2,10 @@
 <html lang="zh-CN" class="tab-layout">
 <head>
 <meta charset="utf-8">
+<meta name="app-version" content="20261209-local">
+<meta name="theme-color" content="#eef0ff">
+<!-- 黑夜模式 before the first paint (game.js themeButton keeps the choice) -->
+<script>try{if(localStorage.getItem('anime-theme')==='dark'){document.documentElement.classList.add('dark');document.querySelector('meta[name="theme-color"]').content='#121331';}}catch{}</script>
 <!-- offline build: Google Tag Manager / analytics removed -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#eef0ff">
@@ -101,7 +105,7 @@ Noto Sans CJK font subset — Copyright 2010-2012, Google Corporation.
  OTHER DEALINGS IN THE FONT SOFTWARE.
 
 -->
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css?v=20261209">
 
 
 </head>
@@ -121,7 +125,7 @@ Noto Sans CJK font subset — Copyright 2010-2012, Google Corporation.
     <div class="intro">
       <h1 id="gameTitle"><span class="number">四万</span>分之一</h1>
       <p class="tagline" id="gameTagline">把喜欢的二次元角色抽回家</p>
-      <button type="button" class="icon-button sound-toggle" id="soundButton" aria-label="关闭音效" title="关闭音效"></button>
+      <button type="button" class="icon-button theme-toggle" id="themeButton" aria-label="黑夜模式" title="黑夜模式"></button><button type="button" class="icon-button sound-toggle" id="soundButton" aria-label="关闭音效" title="关闭音效"></button>
     </div>
     <div class="level-row" id="levelRow"><b class="level-num" id="levelNum"></b><button type="button" class="level-info" id="levelInfo" aria-label="抽卡几率">i</button><div class="level-bar" id="levelBar" aria-hidden="true"></div><button type="button" class="level-chest" id="levelChest" aria-label="宝箱"><svg viewBox="0 0 32 30" aria-hidden="true"><defs>
 <linearGradient id="chE" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f3270"/><stop offset=".6" stop-color="#241c47"/><stop offset="1" stop-color="#140f28"/></linearGradient>
@@ -223,12 +227,12 @@ Noto Sans CJK font subset — Copyright 2010-2012, Google Corporation.
   <div class="dialog-head"><h2 id="dialogTitle" tabindex="-1"></h2></div>
   <div class="dialog-body" id="dialogBody"></div>
 </dialog>
-<script src="js/anime-pool.js"></script>
-<script src="js/anime-economy.js"></script>
-<script src="js/anime-trophy.js"></script>
-<script src="js/site-config.js"></script>
-<script src="js/anime-face.js"></script>
-<script src="js/anime-boot.js"></script>
+<script src="js/anime-pool.js?v=20261209"></script>
+<script src="js/anime-economy.js?v=20261209"></script>
+<script src="js/anime-trophy.js?v=20261209"></script>
+<script src="js/site-config.js?v=20261209"></script>
+<script src="js/anime-face.js?v=20261209"></script>
+<script src="js/anime-boot.js?v=20261209"></script>
 <!-- Cloudflare Pages Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "42a2036b0bba49f1bac46124a6fe6a71"}'></script><!-- Cloudflare Pages Analytics --></body>
 </html>
 

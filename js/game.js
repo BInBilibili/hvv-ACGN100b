@@ -1229,6 +1229,8 @@ const shapes={
   file:'<path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6"/>',
   mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
   info:'<circle cx="12" cy="12" r="9"/><path d="M12 10.300v5.200m0-8.100h.010"/>',
+  moon:'<path d="M19.500 14.600A7.800 7.800 0 0 1 9.400 4.500a7.800 7.800 0 1 0 10.100 10.100Z"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2.800v2m0 14.400v2M2.800 12h2m14.400 0h2M5.500 5.500l1.400 1.400m10.200 10.200 1.400 1.400m0-13-1.400 1.400M6.900 17.100l-1.400 1.400"/>',
 };
 const icon=name=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${shapes[name]}</svg>`;
 document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));
@@ -2048,6 +2050,19 @@ function show(target){
   if(target==='home')wakePack();
   kickMini();
 }
+// 黑夜模式: a choice of this device (localStorage, not the save); index.html sets the class before the first paint
+const THEME_KEY='anime-theme';
+function updateTheme(){
+  const dark=document.documentElement.classList.contains('dark'),button=byId('themeButton'),label=dark?'白天模式':'黑夜模式';
+  button.innerHTML=icon(dark?'sun':'moon');button.setAttribute('aria-label',label);button.title=label;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content',dark?'#121331':'#eef0ff');
+}
+byId('themeButton').addEventListener('click',()=>{
+  const dark=document.documentElement.classList.toggle('dark');
+  try{localStorage.setItem(THEME_KEY,dark?'dark':'light');}catch{}
+  updateTheme();sfx('tick');
+});
+updateTheme();
 function updateSound(){
   const button=byId('soundButton');
   const label=save.sound?'关闭音效':'开启音效';

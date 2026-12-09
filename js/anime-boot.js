@@ -12,7 +12,8 @@
     window.ANIME=AnimePool.createPool({cards,sr,packs});
     AnimeFace.setArt(art);
     const script=document.createElement('script');
-    script.src='js/game.js';
+    const version=document.querySelector('meta[name="app-version"]')?.content;
+    script.src='js/game.js'+(version?'?v='+encodeURIComponent(version):'');
     script.onload=()=>{note.remove();root.classList.remove('anime-loading');};
     script.onerror=()=>{note.textContent='卡池加载失败，请刷新重试';};
     document.body.appendChild(script);

@@ -1826,3 +1826,32 @@ body[data-screen=grid] #frame>main,body[data-screen=result] #frame>main{flex:1 1
 .news-note h3{margin:0 0 6px;font-size:14px;font-weight:800;color:var(--ink)}
 .news-note ul{margin:0;padding-left:1.2em;display:grid;gap:5px}
 .news-note li{line-height:1.6}
+
+/* ================= 黑夜模式 (html.dark, game.js updateTheme) ================= */
+/* The night palette: the same tokens as round 2 on a deep blue-violet sky. Cards keep their printed light stock. */
+.intro .theme-toggle{position:absolute;left:0;top:clamp(4px,1.2svh,12px);width:32px;height:32px;z-index:3}
+.intro .theme-toggle svg{width:15px;height:15px}
+html.dark{
+  color-scheme:dark;
+  --page:#121331;--page-2:#1b1d45;--panel:#23264f;--panel-2:#1c1f45;--line:#33386b;--line-2:#454b85;
+  --ink:#eceeff;--ink-2:#b9bde0;--dim:#8d93bb;--muted:#8d93bb;--faint:#eceeff1f;--ivory:#eceeff;--bg:#121331;
+  --accent:#8673ff;--accent-2:#a58cff;--accent-3:#ff8cc6;--accent-soft:#2e2a6e;--accent-ink:#ffffff;--accent-text:#bcadff;
+  --night:#2f2a78;--night-2:#1a1748;--night-ink:#f1eeff;--shadow:#03040f;
+  --sky:radial-gradient(120% 55% at 50% -8%,#2e2a78 0%,transparent 70%),radial-gradient(90% 50% at 100% 100%,#16305e 0%,transparent 70%),radial-gradient(70% 40% at 0% 70%,#3a1d4f 0%,transparent 70%),linear-gradient(180deg,#121331,#0f1029 45%,#121535);
+  --stars:radial-gradient(circle at 22% 31%,#c9ceff 0 1px,transparent 1.6px) 0 0/97px 97px,radial-gradient(circle at 71% 78%,#d9ccff 0 1.2px,transparent 2px) 0 0/131px 131px,radial-gradient(circle at 48% 12%,#bfe0ff 0 .8px,transparent 1.4px) 0 0/59px 59px;
+  --button:linear-gradient(180deg,#7a66ec,#5a45d0);
+}
+/* cards are printed light stock in both modes */
+html.dark :is(.card,.binder-card,.ten-card,.tile,.pick-card){
+  --page:#eef0ff;--page-2:#e3e7fb;--panel:#ffffff;--panel-2:#f3f5fd;--line:#d6dbf0;--line-2:#c3c9e4;
+  --ink:#1d2042;--ink-2:#4f5576;--dim:#6a7090;--muted:#6a7090;--faint:#1d20421f;--ivory:#1d2042;--shadow:#1c2350;
+  --accent:#6a55e0;--accent-2:#9a7cf5;--accent-3:#ff7ab8;--accent-soft:#e7e3ff;--accent-text:#4a3cc0;
+  --wash:color-mix(in srgb,var(--panel) 72%,transparent);
+  color-scheme:light;
+}
+html.dark .level-bar i:not(.on){background:var(--faint);box-shadow:inset 0 1px 1px color-mix(in srgb,var(--shadow) 40%,transparent)}
+html.dark .offer.free.base{--lamp:color-mix(in srgb,var(--accent) 22%,transparent);box-shadow:inset 0 0 0 1px var(--a),0 14px 22px -14px var(--shadow)}
+html.dark .offer.free:not(.base) .market-timer b,html.dark .offer.free .free-timer{color:var(--tier-ssr)}
+@media(hover:hover){html.dark :is(.icon-button,.index-button):hover{background:var(--panel-2);border-color:var(--line-2)}}
+/* the original's dark plum buttons would sink into the night panels: they take the violet button */
+html.dark :is(dialog,.update-bar) .claim:not(.danger){color:var(--accent-ink);background:var(--button);box-shadow:inset 0 1px 0 color-mix(in srgb,var(--ink) 25%,transparent),0 6px 12px -8px var(--shadow)}

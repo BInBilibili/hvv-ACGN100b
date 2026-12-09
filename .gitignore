@@ -18,3 +18,4 @@ preview-*.png
 
 # 上游快照（比对用，不进仓库）
 _upstream/
+_upstream2/

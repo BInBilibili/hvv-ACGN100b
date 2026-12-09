@@ -5319,6 +5319,9 @@ function openArtViewer(img){
   artViewerClose.focus({preventScroll:true});
 }
 artViewer.addEventListener('click',closeArtViewer);
+// 手机上点空白处有时不会合成 click（backdrop-filter 的固定层），这里在 pointerdown / touchstart 就关
+artViewer.addEventListener('pointerdown',event=>{if(event.button===0||event.pointerType!=='mouse')closeArtViewer();},{passive:true});
+artViewer.addEventListener('touchstart',closeArtViewer,{passive:true});
 addEventListener('keydown',e=>{
   if(artViewer.hidden)return;
   if(e.key==='Escape'||e.key==='Enter'||e.key===' '||e.key==='Spacebar'){e.preventDefault();e.stopImmediatePropagation();closeArtViewer();}

@@ -1952,3 +1952,32 @@ body.pack-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 /* 有包时也留一个「保留区」小标题 */
 .keep-shell:not(.keep-empty)::before{content:'保留区';position:absolute;top:4px;left:0;right:0;text-align:center;font-size:9.5px;font-weight:750;letter-spacing:.04em;color:var(--dim);pointer-events:none}
 .keep-shell:not(.keep-empty) .keep-tray{padding-top:16px}
+
+/* 全开演出：播放 / 直接看结果 */
+.show-options{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.show-option{height:42px;border-radius:14px;border:1.5px solid var(--line-2);background:var(--panel);color:var(--ink-2);font:inherit;font-size:13px;font-weight:750;cursor:pointer}
+.show-option[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,var(--panel));color:var(--accent-ink);box-shadow:0 0 0 1px var(--accent) inset}
+.show-option:active{transform:scale(.97)}
+.show-note{margin:8px 0 0;font-size:11.5px;color:var(--dim)}
+/* 卡片页底部：所属作品的收集进度 */
+.work-link{display:flex;align-items:center;gap:8px;width:100%;max-width:420px;margin:10px auto 6px;padding:10px 14px;
+  border:1px solid var(--line-2);border-radius:16px;background:var(--panel);color:var(--ink-2);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
+.work-link[hidden]{display:none}
+.work-link .wb-title{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+.work-link .wb-count{flex:none;color:var(--dim)}
+.work-link .wb-arrow{flex:none;font-size:16px;line-height:1;color:var(--dim)}
+.work-link:active{transform:scale(.99)}
+
+/* 作品页底部三个动作：分享 / 兑换缺的卡 / 自选十连 */
+.wh-actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.wh-action{flex:1 1 0;min-width:96px;display:flex;align-items:center;justify-content:center;gap:6px;height:38px;padding:0 10px;
+  border:1px solid var(--line-2);border-radius:12px;background:var(--panel);color:var(--ink-2);font:inherit;font-size:12px;font-weight:750;cursor:pointer}
+.wh-action svg{width:15px;height:15px;flex:none}
+.wh-action .wh-cost{font-size:11px;font-weight:800;color:var(--accent-ink);background:color-mix(in srgb,var(--accent) 22%,transparent);padding:1px 6px;border-radius:99px}
+.wh-action:active{transform:scale(.97)}
+.wh-action[disabled]{opacity:.45;cursor:default}
+/* 图鉴头部的「分享进度」 */
+.binder-share{display:inline-flex;align-items:center;gap:5px;margin-right:auto;padding:0 12px;height:32px;border:1px solid var(--line-2);border-radius:99px;background:var(--panel);color:var(--ink-2);font:inherit;font-size:12px;font-weight:750;cursor:pointer}
+.binder-share svg{width:14px;height:14px}
+.binder-share:active{transform:scale(.96)}
+.binder-tabs{display:flex;align-items:center;gap:8px}

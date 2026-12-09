@@ -2204,6 +2204,7 @@ function markCutName(){
 function renderPerson(p,source,animate=false,gain=0){
   if(source==='grid'){tenScroll=gridView.scrollTop;tenScrollMain=mainViewport.scrollTop;}
   viewed=p;resultSource=source;
+  renderWorkBar(p);
   {const owner=save.pastLives?.[personKey(p)],line=byId('pastLine');line.hidden=!owner;line.textContent=owner?owner+'的前世是：':'';}
   endCeremony();
   const reveal=animate&&!motion.matches;
@@ -2705,13 +2706,33 @@ function renderWorksList(){
   mountArt(list);
 }
 // One work: its head (owned / total, per tier) and its cards in the binder grid, owned first.
+// 卡片页底部：这张卡所属作品收集了多少，点一下跳到作品的图鉴页
+function renderWorkBar(p){
+  const bar=byId('workBar');
+  if(!bar)return;
+  const w=p.anime?.workIndex;
+  if(!Number.isInteger(w)){bar.hidden=true;return;}
+  const info=ANIME.workInfo(w),mine=ANIME.ownedByWork(save.keys).get(w),n=mine?.owned??0;
+  bar.hidden=false;
+  bar.dataset.work=String(w);
+  bar.innerHTML=`<span class="wb-title">${safe(info.title)}</span><span class="wb-count">已集 ${number(n)}/${number(info.size)}</span><span class="wb-arrow" aria-hidden="true">›</span>`;
+  bar.setAttribute('aria-label',`${info.title} 已收集 ${n} / ${info.size}，查看作品`);
+}
+byId('workBar')?.addEventListener('click',()=>{
+  const w=Number(byId('workBar').dataset.work);
+  if(!Number.isInteger(w))return;
+  sfx('nav');
+  binderMode='works';binderWork=w;workPage=0;
+  show('binder');renderBinder();
+});
 function renderWorkDetail(){
   const w=binderWork,info=ANIME.workInfo(w),totals=ANIME.workTierTotals(w);
   const mine=ANIME.ownedByWork(save.keys).get(w),have=mine?.tiers??[0,0,0,0,0],n=mine?.owned??0,meta=workMeta(info);
   byId('workHead').innerHTML=`<button type="button" class="work-back" id="workBack"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>全部作品</button>
     <h3 class="wh-title">${safe(info.title)}</h3>${meta?`<p class="wh-meta">${safe(meta)}</p>`:''}
     <div class="wh-progress"><span class="wh-count">已收集 <b>${number(n)}</b> / ${number(info.size)}</span>${workBar(n,info.size)}</div>
-    <div class="wh-tiers">${[4,3,2,1,0].filter(t=>totals[t]).map(t=>`<span class="tier-count${have[t]===totals[t]?' done':''}"><span class="rarity ${RARITIES[t].key}">${RARITIES[t].key}</span>${number(have[t])}/${number(totals[t])}</span>`).join('')}</div>`;
+    <div class="wh-tiers">${[4,3,2,1,0].filter(t=>totals[t]).map(t=>`<span class="tier-count${have[t]===totals[t]?' done':''}"><span class="rarity ${RARITIES[t].key}">${RARITIES[t].key}</span>${number(have[t])}/${number(totals[t])}</span>`).join('')}</div>
+    <div class="wh-actions"><button type="button" class="wh-action" data-work-share="${w}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4M5 14v5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5"/></svg><span>分享</span></button><button type="button" class="wh-action" data-work-buy="${w}"${n>=info.size?' disabled':''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h13m0 0-3-3m3 3-3 3M20 16H7m0 0 3-3m-3 3 3 3"/></svg><span>兑换缺的卡</span></button><button type="button" class="wh-action" data-work-ten="${w}"${ANIME.isWorkCandidate(w)?'':' disabled'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="7" height="14" rx="1.6"/><rect x="13" y="5" width="7" height="14" rx="1.6"/></svg><span>自选十连</span><b class="wh-cost">${number(E.SHOP.pickWork)}</b></button></div>`;
   const ownedSet=new Set(save.keys),ids=ANIME.workCardIds(w); // highest tier first
   const order=[...ids.filter(id=>ownedSet.has(String(id))),...ids.filter(id=>!ownedSet.has(String(id)))];
   workPage=renderPager(workPage,order.length,BINDER_PAGE);
@@ -2953,7 +2974,97 @@ byId('worksList').addEventListener('click',event=>{
   sfx('tick');worksScroll=mainViewport.scrollTop;binderWork=Number(row.dataset.work);workPage=0;renderBinder();
   mainViewport.scrollTop=0;tabScroll.binder=0;
 });
+// 整本图鉴的进度图：总收集、每个档位的完成度
+function shareCollectionProgress(){
+  const total=ANIME.size,collected=new Set(save.keys).size;
+  const tiers=[4,3,2,1,0].map(t=>({t,total:ANIME.tierSize(t),have:0}));
+  for(const key of save.keys){const c=ANIME.card(key);if(c)tiers.find(x=>x.t===c.tier).have++;}
+  const W=620,H=430,c=document.createElement('canvas');c.width=W;c.height=H;
+  const ctx=c.getContext('2d');
+  const bg=ctx.createLinearGradient(0,0,W,H);bg.addColorStop(0,'#1b1430');bg.addColorStop(1,'#2a1b46');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#ffffff14';for(let i=0;i<80;i++){ctx.beginPath();ctx.arc(Math.random()*W,Math.random()*H,Math.random()*1.6+.4,0,7);ctx.fill();}
+  const pad=34;
+  ctx.fillStyle='#fff';ctx.font='700 15px system-ui,sans-serif';ctx.fillText('四万分之一 · 图鉴进度',pad,50);
+  ctx.font='800 46px system-ui,sans-serif';ctx.fillText(String(collected),pad,116);
+  const wCollected=ctx.measureText(String(collected)).width;
+  ctx.font='600 18px system-ui,sans-serif';ctx.fillStyle='#ffffff99';ctx.fillText(' / '+total+' 张卡',pad+wCollected+6,116);
+  const pct=total?collected/total:0;
+  const barY=140,barW=W-pad*2;
+  ctx.fillStyle='#ffffff22';ctx.beginPath();ctx.roundRect?.(pad,barY,barW,10,5);ctx.fill();
+  ctx.fillStyle='#8f7bff';ctx.beginPath();ctx.roundRect?.(pad,barY,Math.max(6,barW*pct),10,5);ctx.fill();
+  ctx.fillStyle='#ffffff88';ctx.font='600 14px system-ui,sans-serif';ctx.fillText('完成 '+(pct*100).toFixed(1)+'%',pad,182);
+  const KEYS=['UR','SSR','SR','R','N'],COLORS=['#ffb648','#f7d774','#b98cff','#7ea6ff','#c9cde0'];
+  let y=232;
+  for(const row of tiers){
+    const i=[4,3,2,1,0].indexOf(row.t);
+    ctx.fillStyle=COLORS[i];ctx.font='800 14px system-ui,sans-serif';ctx.fillText(KEYS[i],pad,y);
+    ctx.fillStyle='#ffffff22';ctx.beginPath();ctx.roundRect?.(pad+56,y-11,barW-140,8,4);ctx.fill();
+    const share=row.total?row.have/row.total:0;
+    ctx.fillStyle=row.have===row.total?'#7ee2a8':COLORS[i];ctx.beginPath();ctx.roundRect?.(pad+56,y-11,Math.max(4,(barW-140)*share),8,4);ctx.fill();
+    ctx.fillStyle='#ffffffcc';ctx.font='600 13px system-ui,sans-serif';
+    ctx.fillText(row.have+' / '+row.total,pad+barW-72,y);
+    y+=30;
+  }
+  ctx.fillStyle='#ffffff66';ctx.font='500 12px system-ui,sans-serif';ctx.fillText('ani.linxy.dev · 本地版',pad,H-24);
+  openDialog('分享进度',`<img class="share-picture" alt="" src="${c.toDataURL('image/png')}"><p class="gift-message">长按图片保存，或截图发给朋友</p>`);
+}
+byId('binderShare')?.addEventListener('click',()=>{sfx('nav');shareCollectionProgress();});
+function shareWorkProgress(w){
+  const info=ANIME.workInfo(w),totals=ANIME.workTierTotals(w);
+  const mine=ANIME.ownedByWork(save.keys).get(w),have=mine?.tiers??[0,0,0,0,0],n=mine?.owned??0;
+  const W=620,H=360,c=document.createElement('canvas');c.width=W;c.height=H;
+  const g=c.getContext('2d');
+  const bg=g.createLinearGradient(0,0,W,H);bg.addColorStop(0,'#1b1430');bg.addColorStop(1,'#2a1b46');g.fillStyle=bg;g.fillRect(0,0,W,H);
+  g.fillStyle='#ffffff14';
+  for(let i=0;i<70;i++){const x=Math.random()*W,y=Math.random()*H,r=Math.random()*1.6+.4;g.beginPath();g.arc(x,y,r,0,7);g.fill();}
+  const pad=34;
+  g.fillStyle='#fff';g.font='700 15px system-ui,sans-serif';g.fillText('四万分之一',pad,52);
+  g.font='800 30px system-ui,sans-serif';g.fillText(info.title.length>14?info.title.slice(0,13)+'…':info.title,pad,104);
+  g.font='500 14px system-ui,sans-serif';g.fillStyle='#ffffffaa';
+  g.fillText([info.mediaName,info.year].filter(Boolean).join(' · '),pad,130);
+  // progress
+  const barY=162,barW=W-pad*2,barH=10;
+  g.fillStyle='#ffffff22';g.beginPath();g.roundRect?.(pad,barY,barW,barH,5);g.fill();
+  const pct=info.size?n/info.size:0;
+  g.fillStyle='#8f7bff';g.beginPath();g.roundRect?.(pad,barY,Math.max(6,barW*pct),barH,5);g.fill();
+  g.fillStyle='#fff';g.font='700 15px system-ui,sans-serif';
+  g.fillText('已收集 '+n+' / '+info.size,pad,206);
+  g.fillStyle='#ffffff88';g.font='500 13px system-ui,sans-serif';
+  g.fillText('完成 '+Math.round(pct*100)+'%',W-pad-96,206);
+  // tier rows
+  const KEYS=['UR','SSR','SR','R','N'],COLORS=['#ffb648','#f7d774','#b98cff','#7ea6ff','#c9cde0'];
+  let y=250;
+  [4,3,2,1,0].forEach((t,i)=>{
+    const done=have[t]??0,total=totals[t]??0;
+    if(!total)return;
+    g.fillStyle=COLORS[i];g.font='800 13px system-ui,sans-serif';
+    g.fillText(KEYS[i],pad,y);
+    g.fillStyle=done===total?'#7ee2a8':'#ffffffcc';g.font='600 13px system-ui,sans-serif';
+    g.fillText(done+' / '+total,pad+52,y);
+    y+=24;
+  });
+  g.fillStyle='#ffffff66';g.font='500 12px system-ui,sans-serif';
+  g.fillText('ani.linxy.dev · 本地版',pad,H-24);
+  openDialog('分享进度',`<img class="share-picture" alt="" src="${c.toDataURL('image/png')}"><p class="gift-message">长按图片保存，或截图发给朋友</p>`);
+}
 byId('workHead').addEventListener('click',event=>{
+  const share=event.target.closest('[data-work-share]');
+  if(share){sfx('tick');shareWorkProgress(Number(share.dataset.workShare));return;}
+  const buy=event.target.closest('[data-work-buy]');
+  if(buy){
+    const w=Number(buy.dataset.workBuy);
+    sfx('nav');
+    openPicker('cards','',w); // 指定兑换，只看这部作品还没拿到的卡
+    return;
+  }
+  const ten=event.target.closest('[data-work-ten]');
+  if(ten){
+    const w=Number(ten.dataset.workTen);
+    if((save.stardust??0)<E.SHOP.pickWork){sfx('tick');return;}
+    sfx('claim');
+    buyPickedWork(w);
+    return;
+  }
   if(!event.target.closest('#workBack'))return;
   sfx('tick');binderWork=null;renderBinder();mainViewport.scrollTop=worksScroll;
 });
@@ -3578,10 +3689,13 @@ function startMulti(limit){
   if(!save.packs[save.currentPack])save.currentPack=ownedPacks().find(key=>!isKept(key))??ownedPacks()[0]??BASE_PACK;
   sum.lv[1]=save.level.lv;sum.chests=(save.chests??0)-sum.chests;
   storeSave();counters();shownFromSave();renderLevel();syncCurrentPack();
-  // 直接出汇总，不播放逐轮翻牌（上游全开也是直接给结果页）
-  multi={rounds:[],next:0,cards,gains,sum};
+  // 全开演出：默认直接给结果页；开了「播放」就按每 10 张一轮往下翻
+  const rounds=[];
+  for(let i=0;i<cards.length;i+=E.TEN)rounds.push({cards:cards.slice(i,i+E.TEN),gains:gains.slice(i,i+E.TEN)});
+  multi={rounds,next:0,cards,gains,sum};
   sfx('charge');
-  multiSummary();
+  if(readSettings().allOpenPlay&&rounds.length>1)multiNext();
+  else multiSummary();
 }
 function multiNext(){
   const m=multi;if(!m)return;
@@ -3842,8 +3956,8 @@ function shopCards(){ // every card on sale (SR, SSR, UR), most popular first
   });
 }
 const tierCountsMarkup=counts=>counts.map((n,t)=>n?`<span class="tier-count"><span class="rarity ${RARITIES[t].key}">${RARITIES[t].key}</span>${number(n)}</span>`:'').join('');
-function openPicker(kind,startQuery=''){
-  picker={kind,query:startQuery,tier:null,shown:PICK_PAGE};
+function openPicker(kind,startQuery='',work=null){
+  picker={kind,query:startQuery,tier:null,shown:PICK_PAGE,work:Number.isInteger(work)?work:null};
   const tools=kind==='works'
     ?`<p class="pick-note">${number(shopWorks().length)} 部作品任选一部 · 十张卡全部出自该作品</p>`
     :`<div class="pick-tiers" role="group" aria-label="稀有度">${[null,4,3,2,1,0].map(t=>`<button type="button" data-pick-tier="${t??''}" aria-pressed="${t===null}">${t===null?'全部':`<span class="rarity ${RARITIES[t].key}">${RARITIES[t].key}</span>${number(E.cardPrice(t))}`}</button>`).join('')}</div>`;
@@ -3855,7 +3969,7 @@ function pickerMatches(){
   const q=searchKey(picker.query);
   if(picker.kind==='works')return shopWorks().filter(row=>!q||row.text.includes(q));
   const owned=new Set(save.keys);
-  return shopCards().filter(row=>!owned.has(String(row.id))&&(picker.tier===null||row.tier===picker.tier)&&(!q||row.text.includes(q)));
+  return shopCards().filter(row=>!owned.has(String(row.id))&&(picker.work==null||ANIME.card(row.id)?.workIndex===picker.work)&&(picker.tier===null||row.tier===picker.tier)&&(!q||row.text.includes(q)));
 }
 function renderPicker(append=false){
   if(!picker||!dialog.open)return;
@@ -5275,7 +5389,7 @@ paintAboutButton();
 /* ---------- 设置：UR 专属卡面 / 严格人气决定稀有度 ----------
    Both are device settings in localStorage (js/site-config.js reads them before the pool is built). Changing one
    rebuilds the pool and the cards, so the page reloads. */
-const SETTINGS_DEFAULTS={urArt:false,strictTiers:true};
+const SETTINGS_DEFAULTS={urArt:false,strictTiers:true,allOpenPlay:false};
 const paintSettingsButton=()=>{const button=byId('settingsButton');button.innerHTML=icon('gear');button.setAttribute('aria-label','设置');button.title='设置';};
 function readSettings(){
   try{return Object.assign({},SETTINGS_DEFAULTS,JSON.parse(localStorage.getItem('anime-settings')||'{}'));}catch{return Object.assign({},SETTINGS_DEFAULTS);}
@@ -5292,6 +5406,7 @@ function showSettings(){
   const option=(style,label)=>`<button type="button" class="ur-art-option" data-ur-art="${style}" aria-pressed="${(style==='ai')===s.urArt}"><img src="${style==='ai'?`assets/cards/${id}.webp`:`assets/ur-bgm/${id}.webp`}" alt="" decoding="async"><span>${label}</span></button>`;
   openDialog('设置',`<div class="settings-list">
     <div class="setting-block"><p class="setting-name">UR 卡面</p><div class="ur-art-options" role="group" aria-label="UR 卡面">${option('bgm','原图')}${option('ai','AI 图')}</div></div>
+    <div class="setting-block"><p class="setting-name">全开演出</p><div class="show-options" role="group" aria-label="全开演出"><button type="button" class="show-option" data-all-play="1" aria-pressed="${s.allOpenPlay?'true':'false'}">播放</button><button type="button" class="show-option" data-all-play="0" aria-pressed="${s.allOpenPlay?'false':'true'}">直接看结果</button></div><p class="show-note">播放时 SSR、UR 先扣着，点一下揭晓</p></div>
     <label class="setting-row"><span class="setting-text"><b>严格人气决定稀有度</b><small>按人气名次重排：前 ${number(ANIME.tierSize(4))} 名 UR，接着 ${number(ANIME.tierSize(3))} 名 SSR、${number(ANIME.tierSize(2))} 名 SR、${number(ANIME.tierSize(1))} 名 R，其余 ${number(ANIME.tierSize(0))} 名 N</small></span><input type="checkbox" class="setting-switch" id="settingStrictTiers" ${s.strictTiers?'checked':''}></label>
   </div>`);
 }
@@ -5337,6 +5452,15 @@ dialog.addEventListener('click',event=>{
   try{localStorage.setItem('anime-settings',JSON.stringify(Object.assign(readSettings(),{urArt:style==='ai'})));}catch{}
   sfx('tick');
   applyUrArtLive();
+});
+dialog.addEventListener('click',event=>{
+  const pick=event.target.closest('#dialogBody [data-all-play]');
+  if(!pick)return;
+  const play=pick.dataset.allPlay==='1';
+  if(play===readSettings().allOpenPlay)return;
+  try{localStorage.setItem('anime-settings',JSON.stringify(Object.assign(readSettings(),{allOpenPlay:play})));}catch{}
+  for(const b of document.querySelectorAll('#dialogBody [data-all-play]'))b.setAttribute('aria-pressed',String((b.dataset.allPlay==='1')===play));
+  sfx('tick');
 });
 dialog.addEventListener('change',event=>{
   const el=event.target.closest('#settingStrictTiers');

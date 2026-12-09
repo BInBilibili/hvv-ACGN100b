@@ -2614,7 +2614,8 @@ function finishPack(){
   try{burstFx(rect,best);sfx('burst',best);}catch(e){console.warn('Pack burst interrupted',e);}
 }
 function updateBinderCount(){
-  byId('binderCount').textContent=`已收录 ${number(save.keys.length)} 张卡 · ${number(save.favorites.length)} 张已收藏`;
+  // 已收录 N / 卡池总数（ANIME.size 会随「严格人气决定稀有度」重建卡池后仍是同一个总数）
+  byId('binderCount').textContent=`已收录 ${number(save.keys.length)} / ${number(ANIME.size)} 张卡 · ${number(save.favorites.length)} 张已收藏`;
 }
 // The pager under the binder: clamps the page, draws the buttons and the page-number jump, returns the page.
 function renderPager(page,count,size){

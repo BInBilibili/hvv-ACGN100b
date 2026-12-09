@@ -2983,154 +2983,150 @@ byId('worksList').addEventListener('click',event=>{
   sfx('tick');worksScroll=mainViewport.scrollTop;binderWork=Number(row.dataset.work);workPage=0;renderBinder();
   mainViewport.scrollTop=0;tabScroll.binder=0;
 });
-// 整本图鉴的分享图（上游同款排版）：收集数、等级、五个档位、作品/开包统计、最稀有的 6 张卡
-function shareStats(){
-  const total=ANIME.size,keys=save.keys,owned=new Set(keys);
-  const tiers=[4,3,2,1,0].map(t=>({t,total:ANIME.tierSize(t),have:0}));
-  const byWork=new Map();
-  for(const key of keys){
-    const c=ANIME.card(key);if(!c)continue;
-    tiers.find(x=>x.t===c.tier).have++;
-    byWork.set(c.workIndex,(byWork.get(c.workIndex)??0)+1);
-  }
-  let doneWorks=0;
-  for(const [w,n] of byWork)if(n>=ANIME.workInfo(w).size)doneWorks++;
-  const pos=(()=>{const m=new Map();for(let i=0;i<ANIME.size;i++)m.set(ANIME.idAt(i),i);return m;})();
-  const rarest=keys.map(k=>ANIME.card(k)).filter(Boolean)
-    .sort((a,b)=>b.tier-a.tier||(pos.get(a.id)??0)-(pos.get(b.id)??0)).slice(0,6);
-  return {total,collected:owned.size,tiers,works:byWork.size,doneWorks,draws:save.draws??0,level:save.level?.lv??1,rarest};
+const PROG_W = 900, PROG_FONT = 'system-ui,-apple-system,"PingFang SC","Noto Sans CJK SC",sans-serif';
+const PROG_TIER = ['#8a90a6', '#2f7be8', '#8a4ae6', '#e8930f', '#ff4f8b'];
+const PROG_SITE = 'ani.linxy.dev', PROG_BY = 'Powered by 步尘烟@bilibili';
+function progRound(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+function progFit(g, text, max) {
+  if (g.measureText(text).width <= max) return text;
+  const chars = [...text]; while (chars.length > 1 && g.measureText(chars.join('') + '…').width > max) chars.pop(); return chars.join('') + '…';
 }
-function roundRectPath(g,x,y,w,h,r){
-  if(g.roundRect){g.beginPath();g.roundRect(x,y,w,h,r);return;}
-  g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();
+function progHolo(g, x, y, w, h) { const k = g.createLinearGradient(x, y, x + w, y + h); ['#ff4f8b', '#ffa02e', '#f5c400', '#3ddc97', '#38a8ff', '#a35cff'].forEach((c, i, a) => k.addColorStop(i / (a.length - 1), c)); return k; }
+function progFrame(h, foot) {
+  const c = document.createElement('canvas'); c.width = PROG_W; c.height = h; const g = c.getContext('2d');
+  const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#f1efff'); bg.addColorStop(1, '#e2e6fb'); g.fillStyle = bg; g.fillRect(0, 0, PROG_W, h);
+  for (const [x, y, r, col] of [[PROG_W - 90, 60, 260, '#b9a6ff55'], [40, h - 80, 240, '#ff9ccb33']]) { const k = g.createRadialGradient(x, y, 0, x, y, r); k.addColorStop(0, col); k.addColorStop(1, '#ffffff00'); g.fillStyle = k; g.fillRect(0, 0, PROG_W, h); }
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = `900 58px ${PROG_FONT}`; g.textAlign = 'left';
+  const aw = g.measureText('四万').width, bw = g.measureText('分之一').width, x0 = PROG_W / 2 - (aw + bw) / 2, tg = g.createLinearGradient(x0, 0, x0 + aw, 0); tg.addColorStop(0, '#7b5cff'); tg.addColorStop(1, '#d77be8');
+  g.fillStyle = tg; g.fillText('四万', x0, 72); g.fillStyle = '#1d2042'; g.fillText('分之一', x0 + aw, 72); g.textAlign = 'center';
+  g.font = `500 21px ${PROG_FONT}`; g.fillStyle = '#6a7090'; g.fillText('把 喜 欢 的 二 次 元 角 色 抽 回 家', PROG_W / 2, 120);
+  g.font = `600 20px ${PROG_FONT}`; g.fillStyle = '#8a8fab'; g.fillText(foot, PROG_W / 2, h - 110);
+  g.font = `800 26px ${PROG_FONT}`; g.fillStyle = '#4a3cc0'; g.fillText(PROG_SITE, PROG_W / 2, h - 72);
+  g.font = `600 18px ${PROG_FONT}`; g.fillStyle = '#9a9fb8'; g.fillText(PROG_BY, PROG_W / 2, h - 38);
+  return { c, g };
 }
-async function buildCollectionShare(){
-  const s=shareStats();
-  const W=1000,H=1720,c=document.createElement('canvas');c.width=W;c.height=H;
-  const g=c.getContext('2d');
-  // 背景：和封面同一套紫色
-  const bg=g.createLinearGradient(0,0,W,H);bg.addColorStop(0,'#2a1650');bg.addColorStop(.5,'#3a1f66');bg.addColorStop(1,'#231040');
-  g.fillStyle=bg;g.fillRect(0,0,W,H);
-  g.fillStyle='#ffffff12';for(let i=0;i<220;i++){roundRectPath(g,Math.random()*W,Math.random()*H,1.6,1.6,1);g.fill();}
-  // 标题
-  const titleGrad=g.createLinearGradient(W*.32,0,W*.68,0);titleGrad.addColorStop(0,'#b98cff');titleGrad.addColorStop(1,'#ff9ad5');
-  g.fillStyle=titleGrad;g.font='800 62px system-ui,sans-serif';g.textAlign='center';
-  g.fillText('四万分之一',W/2,120);
-  g.fillStyle='#ffffffaa';g.font='500 24px system-ui,sans-serif';g.fillText('把喜欢的二次元角色抽回家',W/2,168);
-  g.textAlign='left';
-  // 白卡
-  const cardX=60,cardY=200,cardW=W-120,cardH=1430;
-  g.save();g.shadowColor='#12081f66';g.shadowBlur=40;g.shadowOffsetY=18;
-  g.fillStyle='#ffffff';roundRectPath(g,cardX,cardY,cardW,cardH,34);g.fill();g.restore();
-  const pad=cardX+42,innerW=cardW-84;
-  g.fillStyle='#8b8ba3';g.font='600 26px system-ui,sans-serif';g.fillText('图鉴收集',pad,cardY+66);
-  // 等级
-  g.textAlign='right';
-  g.fillStyle='#7c5cff';g.font='800 34px system-ui,sans-serif';g.fillText(s.level+' 级',cardX+cardW-42,cardY+66);
-  g.textAlign='left';
-  // 大数字
-  const collectedText=number(s.collected);
-  g.fillStyle='#1d2042';g.font='800 92px system-ui,sans-serif';g.fillText(collectedText,pad,cardY+170);
-  const wNum=g.measureText(collectedText).width;
-  g.fillStyle='#8b8ba3';g.font='600 30px system-ui,sans-serif';g.fillText(' / '+number(s.total)+' 张',pad+wNum+8,cardY+170);
-  const pct=s.total?(s.collected/s.total*100):0;
-  g.textAlign='right';g.fillStyle='#7c5cff';g.font='800 34px system-ui,sans-serif';
-  g.fillText(pct.toFixed(2)+'%',cardX+cardW-42,cardY+170);g.textAlign='left';
-  // 进度条
-  const barY=cardY+205;
-  g.fillStyle='#eceaf7';roundRectPath(g,pad,barY,innerW,12,6);g.fill();
-  g.fillStyle='#7c5cff';roundRectPath(g,pad,barY,Math.max(10,innerW*pct/100),12,6);g.fill();
-  // 档位
-  const KEYS=['UR','SSR','SR','R','N'],COLORS=['#f5a623','#f2c94c','#9b6bff','#5c8cff','#9aa0b5'];
-  const cellW=innerW/5;
-  s.tiers.forEach((row,i)=>{
-    const x=pad+cellW*i+cellW/2;
-    g.textAlign='center';
-    g.fillStyle=COLORS[i];g.font='800 26px system-ui,sans-serif';g.fillText(KEYS[i],x,cardY+300);
-    g.fillStyle='#1d2042';g.font='800 40px system-ui,sans-serif';g.fillText(number(row.have),x,cardY+352);
-    g.fillStyle='#9a9ab0';g.font='500 22px system-ui,sans-serif';g.fillText('/ '+number(row.total),x,cardY+384);
+function progPanel(g, y, h) {
+  g.save(); g.shadowColor = '#1c235026'; g.shadowBlur = 30; g.shadowOffsetY = 10; g.fillStyle = '#ffffff'; progRound(g, 50, y, PROG_W - 100, h, 28); g.fill(); g.restore();
+}
+function progBar(g, x, y, w, owned, total) {
+  g.fillStyle = '#e7e9f6'; progRound(g, x, y, w, 14, 7); g.fill();
+  const f = total ? Math.max(owned ? .012 : 0, owned / total) : 0;
+  if (f > 0) { const k = g.createLinearGradient(x, 0, x + w, 0); k.addColorStop(0, '#7b5cff'); k.addColorStop(1, '#ff7ab8'); g.fillStyle = k; progRound(g, x, y, Math.max(14, w * f), 14, 7); g.fill(); }
+}
+function progTiers(g, y, have, totals) {
+  const tiers = [4, 3, 2, 1, 0].filter(t => totals[t]), col = (PROG_W - 160) / tiers.length;
+  tiers.forEach((t, i) => {
+    const cx = 80 + col * i + col / 2, label = RARITIES[t].key;
+    g.font = `900 22px ${PROG_FONT}`; const bw = g.measureText(label).width + 26;
+    g.fillStyle = t === 4 ? progHolo(g, cx - bw / 2, y - 17, bw, 34) : PROG_TIER[t]; progRound(g, cx - bw / 2, y - 17, bw, 34, 10); g.fill();
+    g.fillStyle = '#ffffff'; g.fillText(label, cx, y + 1);
+    g.font = `800 26px ${PROG_FONT}`; g.fillStyle = have[t] === totals[t] ? '#e8930f' : '#1d2042'; g.fillText(number(have[t]), cx, y + 46);
+    g.font = `600 17px ${PROG_FONT}`; g.fillStyle = '#8a8fab'; g.fillText('/ ' + number(totals[t]), cx, y + 74);
   });
-  g.textAlign='left';
-  g.fillStyle='#6f6f86';g.font='600 24px system-ui,sans-serif';g.textAlign='center';
-  g.fillText(`收集到 ${s.works} 部作品的卡 · 集齐 ${s.doneWorks} 部 · 已开启 ${s.draws} 包`,cardX+cardW/2,cardY+446);
-  g.textAlign='left';
-  // 最稀有的卡
-  g.fillStyle='#2b2b44';g.font='800 30px system-ui,sans-serif';g.fillText('最稀有的卡',pad,cardY+512);
-  const cols=3,gap=22,thumbW=(innerW-gap*(cols-1))/cols,thumbH=Math.round(thumbW*1.34);
-  const imgs=await Promise.all(s.rarest.map(p=>AnimeFace.image(p.id).catch(()=>null)));
-  s.rarest.forEach((p,i)=>{
-    const col=i%cols,row=Math.floor(i/cols);
-    const x=pad+col*(thumbW+gap),y=cardY+540+row*(thumbH+74);
-    g.save();
-    roundRectPath(g,x,y,thumbW,thumbH,18);g.clip();
-    g.fillStyle='#f2f0fa';g.fillRect(x,y,thumbW,thumbH);
-    const img=imgs[i];
-    if(img){
-      const scale=Math.max(thumbW/img.width,thumbH/img.height);
-      const dw=img.width*scale,dh=img.height*scale;
-      g.drawImage(img,x+(thumbW-dw)/2,y+(thumbH-dh)/2,dw,dh);
-    }
+}
+function progCards(g, y, people, pics, cols) {
+  const gap = 24, w = (PROG_W - 100 - gap * (cols - 1)) / cols, h = w * 4 / 3, nameH = 40;
+  people.forEach((p, i) => {
+    const x = 50 + (i % cols) * (w + gap), top = y + Math.floor(i / cols) * (h + nameH + gap);
+    g.save(); g.shadowColor = '#1c235033'; g.shadowBlur = 18; g.shadowOffsetY = 8;
+    g.fillStyle = p.tier === 4 ? progHolo(g, x, top, w, h) : PROG_TIER[p.tier]; progRound(g, x, top, w, h, 18); g.fill(); g.restore();
+    g.save(); progRound(g, x + 6, top + 6, w - 12, h - 12, 13); g.clip();
+    const art = document.createElement('canvas'); art.width = Math.round(w - 12); art.height = Math.round(h - 12); AnimeFace.paintPlaceholder(art, p.anime); g.drawImage(art, x + 6, top + 6);
+    const pic = pics[i];
+    if (pic) { const pw = pic.naturalWidth, ph = pic.naturalHeight, k = Math.max((w - 12) / pw, (h - 12) / ph), sw = (w - 12) / k, sh = (h - 12) / k; g.drawImage(pic, (pw - sw) / 2, Math.max(0, (ph - sh) * .12), sw, sh, x + 6, top + 6, w - 12, h - 12); }
     g.restore();
-    roundRectPath(g,x,y,thumbW,thumbH,18);g.strokeStyle='#e6e3f2';g.lineWidth=2;g.stroke();
-    g.fillStyle='#4a4a63';g.font='600 22px system-ui,sans-serif';g.textAlign='center';
-    const name=p.name.length>9?p.name.slice(0,8)+'…':p.name;
-    g.fillText(name,x+thumbW/2,y+thumbH+34);
-    g.fillStyle=COLORS[[4,3,2,1,0].indexOf(p.tier)]||'#9aa0b5';g.font='700 19px system-ui,sans-serif';
-    g.fillText(RARITIES[p.tier].key,x+thumbW/2,y+thumbH+60);
-    g.textAlign='left';
+    g.font = `900 17px ${PROG_FONT}`; const label = RARITIES[p.tier].key, bw = g.measureText(label).width + 16;
+    g.fillStyle = p.tier === 4 ? progHolo(g, x + 12, top + 12, bw, 26) : PROG_TIER[p.tier]; progRound(g, x + 12, top + 12, bw, 26, 8); g.fill();
+    g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.fillText(label, x + 12 + bw / 2, top + 26);
+    g.font = `750 21px ${PROG_FONT}`; g.fillStyle = '#1d2042'; g.fillText(progFit(g, p.name, w - 8), x + w / 2, top + h + nameH / 2 + 4);
   });
-  // 落款
-  g.fillStyle='#ffffff66';g.font='500 22px system-ui,sans-serif';g.textAlign='center';
-  g.fillText('ani.linxy.dev · 本地版',W/2,H-40);
-  return c.toDataURL('image/png');
+  const rows = Math.ceil(people.length / cols); return rows ? rows * (h + nameH + gap) - gap : 0;
 }
-async function shareCollectionProgress(){
-  openDialog('分享图鉴',`<img class="share-picture" alt="" src="" hidden><p class="gift-message">正在生成…</p>`);
-  const url=await buildCollectionShare();
-  if(!dialog.open)return;
-  byId('dialogBody').innerHTML=`<img class="share-picture" alt="图鉴分享图" src="${url}"><p class="gift-message">长按图片保存，或截图发给朋友</p>`;
+const progPics = people => Promise.all(people.map(p => Promise.race([AnimeFace.image(p.id), new Promise(r => setTimeout(() => r(null), 6000))])));
+function progBest(keys, limit) {
+  const byTier = [[], [], [], [], []]; for (const key of keys) byTier[keyTier(key)]?.push(key);
+  const pickList = []; for (let t = 4; t >= 0 && pickList.length < limit; t--) pickList.push(...byTier[t]);
+  return pickList.map(key => loadPerson(key)).filter(p => p?.anime).sort((a, b) => b.tier - a.tier || a.anime.rank - b.anime.rank).slice(0, limit);
 }
-byId('binderShare')?.addEventListener('click',()=>{sfx('nav');shareCollectionProgress();});
-function shareWorkProgress(w){
-  const info=ANIME.workInfo(w),totals=ANIME.workTierTotals(w);
-  const mine=ANIME.ownedByWork(save.keys).get(w),have=mine?.tiers??[0,0,0,0,0],n=mine?.owned??0;
-  const W=620,H=360,c=document.createElement('canvas');c.width=W;c.height=H;
-  const g=c.getContext('2d');
-  const bg=g.createLinearGradient(0,0,W,H);bg.addColorStop(0,'#1b1430');bg.addColorStop(1,'#2a1b46');g.fillStyle=bg;g.fillRect(0,0,W,H);
-  g.fillStyle='#ffffff14';
-  for(let i=0;i<70;i++){const x=Math.random()*W,y=Math.random()*H,r=Math.random()*1.6+.4;g.beginPath();g.arc(x,y,r,0,7);g.fill();}
-  const pad=34;
-  g.fillStyle='#fff';g.font='700 15px system-ui,sans-serif';g.fillText('四万分之一',pad,52);
-  g.font='800 30px system-ui,sans-serif';g.fillText(info.title.length>14?info.title.slice(0,13)+'…':info.title,pad,104);
-  g.font='500 14px system-ui,sans-serif';g.fillStyle='#ffffffaa';
-  g.fillText([info.mediaName,info.year].filter(Boolean).join(' · '),pad,130);
-  // progress
-  const barY=162,barW=W-pad*2,barH=10;
-  g.fillStyle='#ffffff22';g.beginPath();g.roundRect?.(pad,barY,barW,barH,5);g.fill();
-  const pct=info.size?n/info.size:0;
-  g.fillStyle='#8f7bff';g.beginPath();g.roundRect?.(pad,barY,Math.max(6,barW*pct),barH,5);g.fill();
-  g.fillStyle='#fff';g.font='700 15px system-ui,sans-serif';
-  g.fillText('已收集 '+n+' / '+info.size,pad,206);
-  g.fillStyle='#ffffff88';g.font='500 13px system-ui,sans-serif';
-  g.fillText('完成 '+Math.round(pct*100)+'%',W-pad-96,206);
-  // tier rows
-  const KEYS=['UR','SSR','SR','R','N'],COLORS=['#ffb648','#f7d774','#b98cff','#7ea6ff','#c9cde0'];
-  let y=250;
-  [4,3,2,1,0].forEach((t,i)=>{
-    const done=have[t]??0,total=totals[t]??0;
-    if(!total)return;
-    g.fillStyle=COLORS[i];g.font='800 13px system-ui,sans-serif';
-    g.fillText(KEYS[i],pad,y);
-    g.fillStyle=done===total?'#7ee2a8':'#ffffffcc';g.font='600 13px system-ui,sans-serif';
-    g.fillText(done+' / '+total,pad+52,y);
-    y+=24;
-  });
-  g.fillStyle='#ffffff66';g.font='500 12px system-ui,sans-serif';
-  g.fillText('ani.linxy.dev · 本地版',pad,H-24);
-  openDialog('分享进度',`<img class="share-picture" alt="" src="${c.toDataURL('image/png')}"><p class="gift-message">长按图片保存，或截图发给朋友</p>`);
+function progTotals() {
+  const totals = [0, 0, 0, 0, 0];
+  for (const w of ANIME.worksWithCards()) ANIME.workTierTotals(w).forEach((n, t) => { totals[t] += n; });
+  return totals;
 }
+
+async function binderPicture() {
+  const owned = ANIME.ownedByWork(save.keys), have = [0, 0, 0, 0, 0];
+  for (const row of owned.values()) row.tiers.forEach((n, t) => { have[t] += n; });
+  const totals = progTotals(), total = totals.reduce((a, b) => a + b, 0), n = have.reduce((a, b) => a + b, 0);
+  let done = 0; for (const [w, row] of owned) if (row.owned >= ANIME.workInfo(w).size) done++;
+  const best = progBest(save.keys, 6), pics = await progPics(best);
+  const gridH = best.length ? Math.ceil(best.length / 3) * ((PROG_W - 100 - 48) / 3 * 4 / 3 + 40 + 24) - 24 : 0;
+  const H = 160 + 420 + (best.length ? 70 + gridH : 0) + 182;
+  const { c, g } = progFrame(H, `${save.level.lv} 级 · 已开启 ${number(save.draws)} 包`);
+  progPanel(g, 160, 390);
+  g.textAlign = 'left'; g.font = `700 22px ${PROG_FONT}`; g.fillStyle = '#6a7090'; g.fillText('图鉴收集', 90, 206);
+  g.textAlign = 'right'; g.fillStyle = '#4a3cc0'; g.font = `800 24px ${PROG_FONT}`; g.fillText(`${save.level.lv} 级`, PROG_W - 90, 206);
+  g.textAlign = 'left'; g.font = `900 72px ${PROG_FONT}`; g.fillStyle = '#1d2042'; const big = number(n); g.fillText(big, 88, 270);
+  const bw = g.measureText(big).width; g.font = `700 30px ${PROG_FONT}`; g.fillStyle = '#8a8fab'; g.fillText(`/ ${number(total)} 张`, 98 + bw, 282);
+  g.textAlign = 'right'; g.font = `800 30px ${PROG_FONT}`; g.fillStyle = '#4a3cc0'; g.fillText(`${(n / total * 100).toFixed(n && n < total / 1000 ? 3 : 2)}%`, PROG_W - 90, 276);
+  progBar(g, 90, 318, PROG_W - 180, n, total);
+  g.textAlign = 'center'; progTiers(g, 388, have, totals);
+  g.font = `650 21px ${PROG_FONT}`; g.fillStyle = '#4f5576'; g.fillText(`收集到 ${number(owned.size)} 部作品的卡 · 集齐 ${number(done)} 部 · 已开启 ${number(save.draws)} 包`, PROG_W / 2, 516);
+  if (best.length) {
+    g.textAlign = 'left'; g.font = `800 26px ${PROG_FONT}`; g.fillStyle = '#1d2042'; g.fillText('最稀有的卡', 56, 600);
+    g.textAlign = 'center'; progCards(g, 636, best, pics, 3);
+  }
+  return c;
+}
+
+
+async function workPicture(w) {
+  const info = ANIME.workInfo(w), totals = ANIME.workTierTotals(w), mine = ANIME.ownedByWork(save.keys).get(w);
+  const have = mine?.tiers ?? [0, 0, 0, 0, 0], n = mine?.owned ?? 0, complete = n >= info.size, at = save.workDone?.[w];
+  const ids = new Set(ANIME.workCardIds(w).map(String)), best = progBest(save.keys.filter(key => ids.has(key)), 9), pics = await progPics(best);
+  const cols = best.length > 4 ? 3 : best.length > 1 ? 2 : 1, cw = (PROG_W - 100 - 24 * (cols - 1)) / cols;
+  const gridH = best.length ? Math.ceil(best.length / cols) * (cw * 4 / 3 + 40 + 24) - 24 : 0;
+  const H = 160 + 430 + (best.length ? 40 + gridH : 0) + 182;
+  const { c, g } = progFrame(H, `${save.level.lv} 级 · 已开启 ${number(save.draws)} 包`);
+  progPanel(g, 160, 400);
+  g.textAlign = 'center'; g.font = `900 44px ${PROG_FONT}`; g.fillStyle = '#1d2042'; g.fillText(progFit(g, info.title, PROG_W - 180), PROG_W / 2, 222);
+  const meta = workMeta(info); if (meta) { g.font = `600 21px ${PROG_FONT}`; g.fillStyle = '#8a8fab'; g.fillText(meta, PROG_W / 2, 268); }
+  if (complete) {
+    g.font = `900 40px ${PROG_FONT}`; const sw = g.measureText('全收集').width + 80;
+    const k = g.createLinearGradient(PROG_W / 2 - sw / 2, 0, PROG_W / 2 + sw / 2, 0); k.addColorStop(0, '#ffb347'); k.addColorStop(1, '#ff7ab8');
+    g.fillStyle = k; progRound(g, PROG_W / 2 - sw / 2, 300, sw, 64, 32); g.fill(); g.fillStyle = '#ffffff'; g.fillText('全收集', PROG_W / 2, 333);
+    g.font = `700 24px ${PROG_FONT}`; g.fillStyle = '#4f5576';
+    g.fillText(at ? `${number(info.size)} 张全部集齐 · 开到第 ${number(at)} 包时集齐` : `${number(info.size)} 张全部集齐`, PROG_W / 2, 400);
+  } else {
+    g.font = `900 60px ${PROG_FONT}`; g.fillStyle = '#1d2042'; const big = number(n), bw = g.measureText(big).width;
+    g.font = `700 28px ${PROG_FONT}`; const rest = ` / ${number(info.size)} 张`, rw = g.measureText(rest).width, x0 = PROG_W / 2 - (bw + rw) / 2;
+    g.textAlign = 'left'; g.font = `900 60px ${PROG_FONT}`; g.fillText(big, x0, 330); g.font = `700 28px ${PROG_FONT}`; g.fillStyle = '#8a8fab'; g.fillText(rest, x0 + bw, 340);
+    g.textAlign = 'center'; progBar(g, 110, 372, PROG_W - 220, n, info.size);
+    g.font = `650 21px ${PROG_FONT}`; g.fillStyle = '#4f5576'; g.fillText(`已收集 ${Math.floor(n / info.size * 100)}%`, PROG_W / 2, 412);
+  }
+  g.textAlign = 'center'; progTiers(g, 466, have, totals);
+  if (best.length) progCards(g, 600, best, pics, cols);
+  return c;
+}
+
+
+
+let sharePicture = null;
+let progressToken = null;
+async function showProgress(make, title) {
+  openDialog(title, '<p class="share-sub">正在生成图片…</p>');
+  const token = {}; progressToken = token;
+  let canvas = null; try { canvas = await make(); } catch (e) { console.warn('progress picture failed', e); }
+  if (progressToken !== token || !dialog.open) return;
+  if (!canvas) { byId('dialogBody').innerHTML = '<p class="share-sub">图片没有生成出来，再试一次</p>'; return; }
+  sharePicture = canvas;
+  byId('dialogBody').innerHTML = `<img class="share-picture progress-picture" alt="" src="${canvas.toDataURL('image/png')}"><div class="share-actions"><button type="button" class="claim" data-share="save">保存图片</button></div>`;
+}
+
+byId('binderShare')?.addEventListener('click',()=>{sfx('nav');showProgress(()=>binderPicture(),'分享图鉴');});
 byId('workHead').addEventListener('click',event=>{
-  if(event.target.closest('[data-work-share]')&&binderWork!==null&&!dialog.open){const w=binderWork;sfx('nav');shareWorkProgress(w);return;}
+  if(event.target.closest('[data-work-share]')&&binderWork!==null&&!dialog.open){const w=binderWork;sfx('nav');showProgress(()=>workPicture(w),'分享作品');return;}
   const shop=event.target.closest('[data-work-shop]');
   if(shop&&binderWork!==null){
     if(shop.dataset.workShop==='works'){sfx('nav');openPicker('works',ANIME.workInfo(binderWork).title);}
@@ -4558,7 +4554,7 @@ function readGiftPicture(image){
 // ---- share ----
 const shareButton=byId('shareButton');
 shareButton.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="3.5" width="11" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 7.5v11a2 2 0 0 0 2 2h8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>分享</span>`;
-let sharePicture=null;
+
 shareButton.addEventListener('click',async()=>{
   if(!viewed)return;
   const key=personKey(viewed),person=viewed;

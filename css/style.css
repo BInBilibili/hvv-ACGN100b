@@ -1979,3 +1979,6 @@ body.pack-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 .wh-action svg{width:18px;height:18px}
 .wh-price{display:inline-flex;align-items:center;gap:2px;margin-left:2px;font-weight:700;color:var(--ink)}
 .wh-price svg{width:14px;height:14px}
+
+/* 分享图：和上游一样限高 62vh */
+.share-picture.progress-picture{max-height:62vh;width:auto;max-width:100%;margin:0 auto;display:block}

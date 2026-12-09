@@ -22,3 +22,7 @@ _upstream2/
 
 # UR 的 Bangumi 原图（另存，下载脚本 fetch-ur-bgm2.py）
 _ur-bgm/
+
+# 临时抓取目录
+_tmp_*/
+_upstream3/

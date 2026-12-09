@@ -2238,6 +2238,14 @@ function renderPerson(p,source,animate=false,gain=0){
   if(reveal)ceremony(p);
   else if(source==='home'&&!revealQueue.length)checkTrophies();
 }
+// a summary longer than its three lines says 全文 and opens whole in a dialog (markCutSummary)
+function markCutSummary(root){
+  const box=root.querySelector('.wish.summary'),span=box?.querySelector('span');
+  if(!box||!span||box.hidden)return;
+  const cut=span.scrollHeight>span.clientHeight+2;
+  box.classList.toggle('cut',cut);
+  if(cut)box.setAttribute('role','button');else box.removeAttribute('role');
+}
 // N and R cards: the summary box fills in when its shard arrives (a Japanese summary is marked as such)
 function fillSummary(root,p){
   const box=root.querySelector('[data-summary]');if(!box)return;
@@ -2247,9 +2255,10 @@ function fillSummary(root,p){
     box.querySelector('span').textContent=text;
     box.hidden=false;
     if(root===card)fitCardText();
+    markCutSummary(root);
   }).catch(()=>{});
 }
-if(typeof ResizeObserver==='function')new ResizeObserver(fitCardText).observe(card);
+if(typeof ResizeObserver==='function')new ResizeObserver(()=>{fitCardText();markCutSummary(card);}).observe(card);
 else addEventListener('resize',fitCardText);
 document.fonts?.addEventListener('loadingdone',fitCardText);
 function tiltCard(event){
@@ -2607,23 +2616,27 @@ function updateBinderCount(){
 // The pager under the binder: clamps the page, draws the buttons and the page-number jump, returns the page.
 function renderPager(page,count,size){
   const pages=Math.max(1,Math.ceil(count/size));page=Math.max(0,Math.min(page,pages-1));
-  const pager=byId('binderPager');pager.hidden=pages<=1;
+  const pagers=['binderPager','binderPagerTop'].map(byId).filter(Boolean);
+  for(const pager of pagers)pager.hidden=pages<=1;
+  const pager=pagers[0];
   // `data-now` / `data-pages`, not `data-page`: the buttons are found with closest('[data-page]'), and a data-page on
   // the nav itself made a click on the blank part of the row look like a page button (it re-rendered and scrolled up).
-  pager.dataset.now=String(page);pager.dataset.pages=String(pages);
+  for(const el of pagers){el.dataset.now=String(page);el.dataset.pages=String(pages);}
   const chevron=(d)=>`<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-  pager.innerHTML=
+  const markup=
     `<button type="button" data-page="first" aria-label="第一页" ${page?'':'disabled'}>${chevron('M8 3 3 8l5 5M13 3 8 8l5 5')}</button>`+
     `<button type="button" data-page="-1" aria-label="上一页" ${page?'':'disabled'}>${chevron('M10 3 5 8l5 5')}</button>`+
     `<span><b>${page+1}</b> / ${pages}</span>`+
     `<button type="button" data-page="1" aria-label="下一页" ${page<pages-1?'':'disabled'}>${chevron('m6 3 5 5-5 5')}</button>`+
     `<button type="button" data-page="last" aria-label="最后一页" ${page<pages-1?'':'disabled'}>${chevron('M3 3l5 5-5 5M8 3l5 5-5 5')}</button>`+
     `<span class="pager-jump"><input type="number" inputmode="numeric" min="1" max="${pages}" step="1" value="${page+1}" aria-label="跳转到第几页，回车确认"><button type="button" class="pager-go" data-jump="1" aria-label="跳转到这一页">跳转</button></span>`;
+  for(const el of pagers)el.innerHTML=markup;
   return page;
 }
 // The page-number box: clamp what was typed, then move whichever list the pager is driving.
-function pagerJump(){
-  const pager=byId('binderPager'),input=pager.querySelector('.pager-jump input');
+function pagerJump(pager=byId('binderPager')){
+  const input=pager.querySelector('.pager-jump input');
+  if(!input)return;
   const pages=Number(pager.dataset.pages)||1,current=Number(pager.dataset.now)||0;
   let target=Math.floor(Number(input.value));
   if(!Number.isFinite(target)){input.value=String(current+1);return;}
@@ -2936,10 +2949,10 @@ tierFilter.addEventListener('click',event=>{
   const tier=Number(button.dataset.tier);
   sfx('tick');binderTier=binderTier===tier?null:tier;binderPage=0;renderBinder();
 });
-byId('binderPager').addEventListener('click',event=>{
-  if(event.target.closest('[data-jump]')){pagerJump();return;}
+function binderPagerClick(event){
+  const pager=event.currentTarget;
+  if(event.target.closest('[data-jump]')){pagerJump(pager);return;}
   const b=event.target.closest('button[data-page]');if(!b||b.disabled)return;
-  const pager=event.target.closest('#binderPager');
   const pages=Number(pager.dataset.pages)||1,current=Number(pager.dataset.now)||0;
   const raw=b.dataset.page;
   let target=raw==='first'?0:raw==='last'?pages-1:current+Number(raw);
@@ -2948,11 +2961,15 @@ byId('binderPager').addEventListener('click',event=>{
   sfx('tick');
   if(binderMode!=='works')binderPage=target;else if(binderWork===null)worksPage=target;else workPage=target;
   renderBinder();mainViewport.scrollTop=0;tabScroll.binder=0;
-});
-byId('binderPager').addEventListener('keydown',event=>{
+}
+function binderPagerKey(event){
   if(event.key!=='Enter'||!event.target.closest('.pager-jump input'))return;
-  event.preventDefault();pagerJump();
-});
+  event.preventDefault();pagerJump(event.currentTarget);
+}
+for(const el of ['binderPager','binderPagerTop'].map(byId).filter(Boolean)){
+  el.addEventListener('click',binderPagerClick);
+  el.addEventListener('keydown',binderPagerKey);
+}
 byId('binderList').addEventListener('click',event=>{
   const favorite=event.target.closest('[data-favorite]');
   if(favorite){
@@ -2993,6 +3010,8 @@ card.addEventListener('click',event=>{
   const target=cardTarget(event);
   if(target.closest('[data-more-tags]')){allTags();return;}
   if(target.closest('h2.cut')){openDialog('角色名',`<p class="full-name">${safe(viewed.name)}</p>`);return;}
+  const summary=target.closest('.wish.summary.cut');
+  if(summary){openDialog(summary.querySelector('b').textContent,`<p class="full-summary">${safe(summary.querySelector('span').textContent)}</p>`);return;}
   const tag=target.closest('[data-ability]');
   if(tag)abilityDetails(Number(tag.dataset.ability));
   const attribute=target.closest('[data-attribute]');

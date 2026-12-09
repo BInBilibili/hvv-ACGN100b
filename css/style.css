@@ -1877,3 +1877,11 @@ html.dark :is(dialog,.update-bar) .claim:not(.danger){color:var(--accent-ink);ba
 .setting-switch:checked{background:var(--accent)}
 .setting-switch:checked::after{transform:translateX(18px)}
 .setting-switch:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* 简介全文（markCutSummary）：超过三行截断，标题右侧出现「全文 ›」，点开看整段 */
+.wish.summary span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.wish.summary.cut{cursor:pointer}
+.wish.summary.cut b::after{content:'全文 ›';float:right;letter-spacing:.06em;font-weight:650;opacity:.8}
+.full-summary{margin:0;font-size:14.5px;line-height:1.8;color:var(--ink);overflow-wrap:anywhere;white-space:pre-line}
+/* 图鉴顶部的第二组翻页器（和底部那组同步） */
+.pager-top{margin:0 0 14px}

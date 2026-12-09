@@ -67,10 +67,27 @@ function shortTitle(title){
   return out;
 }
 
-function createPool(data){
+function createPool(data,options={}){
   const {cards,sr}=data,col=cards.cards;
   const N=col.id.length;
   const ids=Int32Array.from(col.id),tiers=Uint8Array.from(col.tier),works=Int32Array.from(col.work);
+  // the ids that carry the special UR illustration (settings: 「UR 专属卡面」)
+  const urIds=[];
+  for(let i=0;i<N;i++)if(tiers[i]===4)urIds.push(ids[i]);
+  // 「严格人气决定稀有度」: rank decides the tier. The band sizes stay the ones the data has, so the pool still holds
+  // 120 UR / 750 SSR / 3000 SR / the rest R and N — only who sits in each band changes (rank 1..120 become UR).
+  if(options.strictTiers){
+    const size=[0,0,0,0,0];
+    for(let i=0;i<N;i++)size[tiers[i]]++;
+    const cut=[];
+    let acc=0;
+    for(let t=4;t>=0;t--){acc+=size[t];cut[t]=acc;}
+    for(let i=0;i<N;i++){
+      let t=0;
+      for(let k=4;k>=0;k--)if(i<cut[k]){t=k;break;}
+      tiers[i]=t;
+    }
+  }
   const index=new Map();
   for(let i=0;i<N;i++)index.set(ids[i],i);
   const workInfo=cards.works.map(([ip,title,media,year])=>({ip,title,media,mediaName:cards.media[media]??'',year}));
@@ -288,6 +305,8 @@ function createPool(data){
     // the binder's 按作品 view: works that have cards (most popular first), a work's cards and tier totals, owned per work
     worksWithCards:()=>workLists().withCards.slice(),workCardIds,workTierTotals,ownedByWork,
     workTopCard,attrPlace,mediaUsed,idAt:i=>ids[i],attributesAt:i=>Array.from(attrs.subarray(i*6,i*6+6)),
+    // ids that own the special UR illustration (unchanged by 「严格人气决定稀有度」)
+    urIds:()=>urIds.slice(),
   };
 }
 

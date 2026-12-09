@@ -1231,6 +1231,7 @@ const shapes={
   info:'<circle cx="12" cy="12" r="9"/><path d="M12 10.300v5.200m0-8.100h.010"/>',
   moon:'<path d="M19.500 14.600A7.800 7.800 0 0 1 9.400 4.500a7.800 7.800 0 1 0 10.100 10.100Z"/>',
   sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2.800v2m0 14.400v2M2.800 12h2m14.400 0h2M5.500 5.500l1.400 1.400m10.200 10.200 1.400 1.400m0-13-1.400 1.400M6.900 17.100l-1.400 1.400"/>',
+  gear:'<circle cx="12" cy="12" r="3.200"/><path d="M19.400 13.400a7.700 7.700 0 0 0 0-2.800l2-1.500-2-3.400-2.400 1a7.700 7.700 0 0 0-2.400-1.400L14.300 2.700h-4.600l-.300 2.600A7.700 7.700 0 0 0 7 6.700l-2.400-1-2 3.400 2 1.500a7.700 7.700 0 0 0 0 2.800l-2 1.500 2 3.400 2.400-1a7.700 7.700 0 0 0 2.400 1.400l.300 2.600h4.600l.300-2.600a7.700 7.700 0 0 0 2.400-1.400l2.400 1 2-3.400Z"/>',
 };
 const icon=name=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${shapes[name]}</svg>`;
 document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));
@@ -5065,6 +5066,32 @@ dialog.addEventListener('change',event=>{
 byId('dataButton').addEventListener('click',()=>{sfx('nav');openData();});
 paintDataButton();
 paintAboutButton();
+
+/* ---------- 设置：UR 专属卡面 / 严格人气决定稀有度 ----------
+   Both are device settings in localStorage (js/site-config.js reads them before the pool is built). Changing one
+   rebuilds the pool and the cards, so the page reloads. */
+const SETTINGS_DEFAULTS={urArt:true,strictTiers:false};
+const paintSettingsButton=()=>{const button=byId('settingsButton');button.innerHTML=icon('gear');button.setAttribute('aria-label','设置');button.title='设置';};
+function readSettings(){
+  try{return Object.assign({},SETTINGS_DEFAULTS,JSON.parse(localStorage.getItem('anime-settings')||'{}'));}catch{return Object.assign({},SETTINGS_DEFAULTS);}
+}
+function showSettings(){
+  const s=readSettings();
+  openDialog('设置',`<div class="settings-list">
+    <label class="setting-row"><span class="setting-text"><b>UR 专属卡面</b><small>关闭后，120 位 UR 角色改用 Bangumi 立绘/截图</small></span><input type="checkbox" class="setting-switch" id="settingUrArt" ${s.urArt?'checked':''}></label>
+    <label class="setting-row"><span class="setting-text"><b>严格人气决定稀有度</b><small>按人气名次重排：前 120 名 UR，接着 750 名 SSR、3001 名 SR、9004 名 R，其余 N</small></span><input type="checkbox" class="setting-switch" id="settingStrictTiers" ${s.strictTiers?'checked':''}></label>
+  </div><p class="gift-message">改动后页面会自动刷新</p>`);
+}
+byId('settingsButton').addEventListener('click',()=>{sfx('nav');showSettings();});
+dialog.addEventListener('change',event=>{
+  const el=event.target.closest('#settingUrArt,#settingStrictTiers');
+  if(!el)return;
+  const patch=el.id==='settingUrArt'?{urArt:el.checked}:{strictTiers:el.checked};
+  try{localStorage.setItem('anime-settings',JSON.stringify(Object.assign(readSettings(),patch)));}catch{}
+  sfx('tick');
+  setTimeout(()=>location.reload(),150);
+});
+paintSettingsButton();
 // the title shrinks to stay on one line on narrow screens
 function fitTitle(){
   const h=byId('gameTitle');h.style.fontSize='';

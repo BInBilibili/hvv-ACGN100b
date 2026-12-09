@@ -52,8 +52,13 @@ function paintPlaceholder(canvas,card){
   g.restore();
 }
 // The published site keeps the art on other hosts (js/site-config.js); local dev reads assets/cards.
+// 设置里的「UR 专属卡面」关掉时，那 120 位有专属插画的角色改用 assets/ur-bgm 下的 Bangumi 立绘/截图。
 const SITE=window.ANIME_SITE||null;
-const artUrl=id=>SITE?.artBase?SITE.artBase(Number(id)):`${ART_DIR}${Number(id)}.webp`;
+const artUrl=id=>{
+  const n=Number(id),settings=window.ANIME_SETTINGS;
+  if(settings&&settings.urArt===false&&SITE&&SITE.urArtIds&&SITE.urArtIds.has(n))return `assets/ur-bgm/${n}.webp`;
+  return SITE?.artBase?SITE.artBase(n):`${ART_DIR}${n}.webp`;
+};
 const hasArt=id=>artIds.has(Number(id));
 // The face of a card inside a box: a painted placeholder, with the card's picture over it when there is one.
 // size is the placeholder's canvas size; lazy waits to fetch the picture until it nears the screen.

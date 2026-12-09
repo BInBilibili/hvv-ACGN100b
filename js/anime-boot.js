@@ -10,7 +10,8 @@
   const manifest=json(window.ANIME_SITE?.artManifest||'assets/cards/manifest.json').catch(()=>[]);
   Promise.all([json('data/cards.json'),json('data/sr.json'),json('data/packs.json'),manifest]).then(([cards,sr,packs,art])=>{
     const settings=window.ANIME_SETTINGS||{};
-    window.ANIME=AnimePool.createPool({cards,sr,packs},{strictTiers:settings.strictTiers===true});
+    window.ANIME_DATA={cards,sr,packs}; // 设置里切「严格人气」时直接用它重建卡池，不刷新页面
+    window.ANIME=AnimePool.createPool(window.ANIME_DATA,{strictTiers:settings.strictTiers===true});
     // 设置「UR 专属卡面」关掉时，这 120 位改用 assets/ur-bgm 下的 Bangumi 立绘（js/anime-face.js artUrl）
     if(window.ANIME_SITE)window.ANIME_SITE.urArtIds=new Set(window.ANIME.urIds());
     AnimeFace.setArt(art);

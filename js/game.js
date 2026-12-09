@@ -5092,7 +5092,7 @@ paintAboutButton();
 /* ---------- 设置：UR 专属卡面 / 严格人气决定稀有度 ----------
    Both are device settings in localStorage (js/site-config.js reads them before the pool is built). Changing one
    rebuilds the pool and the cards, so the page reloads. */
-const SETTINGS_DEFAULTS={urArt:true,strictTiers:false};
+const SETTINGS_DEFAULTS={urArt:false,strictTiers:true};
 const paintSettingsButton=()=>{const button=byId('settingsButton');button.innerHTML=icon('gear');button.setAttribute('aria-label','设置');button.title='设置';};
 function readSettings(){
   try{return Object.assign({},SETTINGS_DEFAULTS,JSON.parse(localStorage.getItem('anime-settings')||'{}'));}catch{return Object.assign({},SETTINGS_DEFAULTS);}

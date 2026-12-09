@@ -4171,7 +4171,9 @@ function renderKeepStrip(){
   if(!box||!shell)return;
   const kept=ownedPacks().filter(key=>key!==save.currentPack&&isKept(key));
   box.querySelectorAll('canvas').forEach(unmountMiniPack);
-  box.innerHTML=kept.map(key=>`<button type="button" class="keep-chip" role="listitem" data-pack="${safe(key)}" aria-label="${safe(packKind(key).name)}，长按移出保留区"><b>${safe(packKind(key).name)}</b><i>${packCountLabel(key)}</i></button>`).join('');
+  box.innerHTML=kept.map(key=>`<button type="button" class="tray-pack keep-chip" role="listitem" data-pack="${safe(key)}" aria-label="${safe(packKind(key).name)} ${shownCount(key)} 包，长按拖出保留区"><span class="tray-art"><canvas data-mini="${safe(key)}" aria-hidden="true"></canvas></span><b class="tray-count">${packCountLabel(key)}</b></button>`).join('');
+  box.querySelectorAll('canvas').forEach((c,i)=>mountMiniPack(c,c.dataset.mini,i*1.5,i%2?.06:-.06));
+  kickMini();
   shell.hidden=!ownedPacks().length;
   shell.classList.toggle('keep-empty',!kept.length);
   trayWrap.classList.toggle('tray-only-keep',!tray.children.length&&kept.length>0);

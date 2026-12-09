@@ -1902,9 +1902,6 @@ html.dark :is(dialog,.update-bar) .claim:not(.danger){color:var(--accent-ink);ba
 .keep-tray{display:flex;align-items:center;gap:6px;overflow-x:auto;padding:4px 6px;max-width:100%;scrollbar-width:none}
 .keep-tray::-webkit-scrollbar{display:none}
 .keep-shell.keep-empty .keep-tray{display:none}
-.keep-chip{flex:none;display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:6px 10px;border:0;border-radius:12px;background:var(--panel);color:var(--ink-2);font:inherit;font-size:11px;font-weight:750;cursor:pointer;max-width:132px}
-.keep-chip b{max-width:112px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.keep-chip i{font-style:normal;font-size:10px;color:var(--dim)}
 .keep-hint{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 12px;border:0;background:none;color:var(--dim);font:inherit;font-size:11px;font-weight:700;cursor:pointer}
 .keep-shell:not(.keep-empty) .keep-hint{display:none}
 .keep-icon{width:24px;height:24px}
@@ -1947,3 +1944,11 @@ body.pack-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 .keep-shell.drop-hot{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 18%,transparent);transform:scale(1.04)}
 .tray-wrap.drop-hot .tray-shell{outline:2px solid var(--accent);outline-offset:3px;border-radius:22px}
 .tray-wrap.drop-dull .tray,.keep-shell.drop-dull{opacity:.45}
+/* 保留区里的卡包：和托盘同一套卡包图，只是小一号 */
+.keep-tray .tray-pack{gap:0}
+.keep-tray .tray-art{width:40px;height:56px}
+.keep-tray .tray-count{top:-3px;right:-6px;min-width:16px;padding:1px 5px;font-size:9px}
+.keep-chip{flex:none;padding:2px}
+/* 有包时也留一个「保留区」小标题 */
+.keep-shell:not(.keep-empty)::before{content:'保留区';position:absolute;top:4px;left:0;right:0;text-align:center;font-size:9.5px;font-weight:750;letter-spacing:.04em;color:var(--dim);pointer-events:none}
+.keep-shell:not(.keep-empty) .keep-tray{padding-top:16px}

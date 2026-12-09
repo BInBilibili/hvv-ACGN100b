@@ -1965,9 +1965,11 @@ function setupTwinkles(){
 /* ---------- interface ---------- */
 const safe=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const badge=tier=>tier?`<span class="rarity ${RARITIES[tier].key}">${RARITIES[tier].key}</span>`:'';
-function cardGrade({tier,score},key=''){
-  const grade=RARITIES[tier].key;
-  return `<button type="button" class="rarity card-grade ${grade}" data-score-rank="${key}" aria-label="${grade} ${score}，查看卡片排名">${grade}<strong>${score}</strong></button>`;
+const POP_SLOT=AnimePool.SLOT_NAMES.indexOf('人气'); // 人气在属性里的位置
+function cardGrade(p,key=''){
+  const grade=RARITIES[p.tier].key;
+  const popularity=p.attributes?.[POP_SLOT]?.score ?? p.score; // 稀有度旁边的数字看人气
+  return `<button type="button" class="rarity card-grade ${grade}" data-score-rank="${key}" aria-label="${grade} 人气 ${popularity}，查看卡片排名">${grade}<strong>${popularity}</strong></button>`;
 }
 const serial=p=>`<span class="serial">NO. ${String(p.id).padStart(6,'0')}</span>`; // the Bangumi character id
 const GENDER_NAMES={F:'女',M:'男'};

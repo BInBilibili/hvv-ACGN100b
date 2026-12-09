@@ -5224,7 +5224,7 @@ function showSettings(){
   openDialog('设置',`<div class="settings-list">
     <div class="setting-block"><p class="setting-name">UR 卡面</p><div class="ur-art-options" role="group" aria-label="UR 卡面">${option('bgm','原图')}${option('ai','AI 图')}</div></div>
     <label class="setting-row"><span class="setting-text"><b>严格人气决定稀有度</b><small>按人气名次重排：前 120 名 UR，接着 750 名 SSR、3001 名 SR、9004 名 R，其余 N</small></span><input type="checkbox" class="setting-switch" id="settingStrictTiers" ${s.strictTiers?'checked':''}></label>
-  </div><p class="gift-message">改动立即生效</p>`);
+  </div>`);
 }
 byId('settingsButton').addEventListener('click',()=>{sfx('nav');showSettings();});
 // 两项设置都立即生效，不刷新页面

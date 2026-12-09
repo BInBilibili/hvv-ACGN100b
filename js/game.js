@@ -2615,6 +2615,14 @@ function finishPack(){
   },motion.matches?45:470);
   try{burstFx(rect,best);sfx('burst',best);}catch(e){console.warn('Pack burst interrupted',e);}
 }
+// 图鉴空结果里的「去指定兑换」：切到市场并带着搜索词打开指定兑换
+byId('binderList').addEventListener('click',event=>{
+  const jump=event.target.closest('[data-pick-jump]');
+  if(!jump)return;
+  sfx('nav');
+  show('market');
+  openPicker('cards',jump.dataset.pickJump||'');
+});
 function updateBinderCount(){
   // 已收录 N / 卡池总数（ANIME.size 会随「严格人气决定稀有度」重建卡池后仍是同一个总数）
   byId('binderCount').textContent=`已收录 ${number(save.keys.length)} / ${number(ANIME.size)} 张卡 · ${number(save.favorites.length)} 张已收藏`;
@@ -2752,7 +2760,7 @@ function renderBinder(){
   const shown=binderOrder(keys);
   binderPage=renderPager(binderPage,shown.length,BINDER_PAGE);
   if(shown.length===0){
-    list.innerHTML=query?`<p class="empty">图鉴里没有「${safe(binderQuery.trim())}」${binderTier!==null||binderMedia!==null||binderEra!==null||binderFilter?'（已按上面的条件筛选）':''}<br><small>还没拥有的卡，可以在市场的「指定兑换」里搜</small></p>`
+    list.innerHTML=query?`<p class="empty">图鉴里没有「${safe(binderQuery.trim())}」${binderTier!==null||binderMedia!==null||binderEra!==null||binderFilter?'（已按上面的条件筛选）':''}<br><small>还没拥有的卡，可以在市场的「指定兑换」里搜</small><br><button type="button" class="pick-jump" data-pick-jump="${safe(binderQuery.trim())}">去「指定兑换」搜这张卡</button></p>`
       :`<p class="empty">${binderFilter?'暂无收藏':binderTier!==null||binderMedia!==null||binderEra!==null?'没有符合条件的卡':'暂无卡片'}</p>`;
     return;
   }
@@ -3834,12 +3842,12 @@ function shopCards(){ // every card on sale (SR, SSR, UR), most popular first
   });
 }
 const tierCountsMarkup=counts=>counts.map((n,t)=>n?`<span class="tier-count"><span class="rarity ${RARITIES[t].key}">${RARITIES[t].key}</span>${number(n)}</span>`:'').join('');
-function openPicker(kind){
-  picker={kind,query:'',tier:null,shown:PICK_PAGE};
+function openPicker(kind,startQuery=''){
+  picker={kind,query:startQuery,tier:null,shown:PICK_PAGE};
   const tools=kind==='works'
     ?`<p class="pick-note">${number(shopWorks().length)} 部作品任选一部 · 十张卡全部出自该作品</p>`
     :`<div class="pick-tiers" role="group" aria-label="稀有度">${[null,4,3,2,1,0].map(t=>`<button type="button" data-pick-tier="${t??''}" aria-pressed="${t===null}">${t===null?'全部':`<span class="rarity ${RARITIES[t].key}">${RARITIES[t].key}</span>${number(E.cardPrice(t))}`}</button>`).join('')}</div>`;
-  openDialog(kind==='works'?'自选作品十连':'指定兑换',`<div class="pick-tools"><div class="pick-search-row"><input type="search" class="gift-input pick-search" id="pickSearch" autocomplete="off" spellcheck="false" placeholder="${kind==='works'?'搜索作品名':'搜索作品或角色'}" aria-label="搜索"><span class="pick-balance" aria-label="星辰余额">${STAR_ICON}<b data-stardust></b></span></div>${tools}<p class="pick-count" id="pickCount" aria-live="polite"></p></div><div class="${kind==='works'?'pick-works':'pick-cards'}" id="pickList"></div><button type="button" class="pick-more" id="pickMore" hidden>显示更多</button>`);
+  openDialog(kind==='works'?'自选作品十连':'指定兑换',`<div class="pick-tools"><div class="pick-search-row"><input type="search" class="gift-input pick-search" id="pickSearch" autocomplete="off" spellcheck="false" value="${safe(startQuery)}" placeholder="${kind==='works'?'搜索作品名':'搜索作品或角色'}" aria-label="搜索"><span class="pick-balance" aria-label="星辰余额">${STAR_ICON}<b data-stardust></b></span></div>${tools}<p class="pick-count" id="pickCount" aria-live="polite"></p></div><div class="${kind==='works'?'pick-works':'pick-cards'}" id="pickList"></div><button type="button" class="pick-more" id="pickMore" hidden>显示更多</button>`);
   byId('dialog').classList.add('picker');
   renderPicker();
 }

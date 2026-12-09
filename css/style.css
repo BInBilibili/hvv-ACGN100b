@@ -1933,3 +1933,7 @@ html.dark :is(dialog,.update-bar) .claim:not(.danger){color:var(--accent-ink);ba
 .ten-more .rs-more-btn{height:40px;padding:0 26px;border-radius:99px;border:0;font:inherit;font-size:14px;font-weight:750;color:var(--accent-ink);background:var(--accent);cursor:pointer;box-shadow:0 8px 20px -12px var(--shadow)}
 .ten-more .rs-more-btn:active{transform:scale(.96)}
 .ten-more .rs-note{margin:0;font-size:12px;color:var(--dim)}
+
+/* 图鉴搜不到时的「去指定兑换」按钮 */
+.pick-jump{margin-top:12px;height:38px;padding:0 20px;border:0;border-radius:99px;font:inherit;font-size:13px;font-weight:750;color:var(--accent-ink);background:var(--accent);cursor:pointer}
+.pick-jump:active{transform:scale(.96)}

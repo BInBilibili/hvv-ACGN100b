@@ -1885,3 +1885,11 @@ html.dark :is(dialog,.update-bar) .claim:not(.danger){color:var(--accent-ink);ba
 .full-summary{margin:0;font-size:14.5px;line-height:1.8;color:var(--ink);overflow-wrap:anywhere;white-space:pre-line}
 /* 图鉴顶部的第二组翻页器（和底部那组同步） */
 .pager-top{margin:0 0 14px}
+
+/* 设置里的「UR 卡面」两选一（原图 / AI 图），样式同上游 */
+.setting-block{margin:0 0 4px}
+.setting-name{margin:0 0 10px;font-size:13px;font-weight:750;letter-spacing:.06em;color:var(--ink)}
+.ur-art-options{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ur-art-option{display:flex;flex-direction:column;align-items:center;gap:8px;padding:8px 8px 10px;border:0;border-radius:14px;background:var(--panel-2);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink-2);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.ur-art-option img{width:100%;aspect-ratio:3/4;object-fit:cover;object-position:50% 3%;border-radius:10px;background:var(--panel);display:block}
+.ur-art-option[aria-pressed=true]{background:var(--accent-soft);box-shadow:inset 0 0 0 2px var(--accent);color:var(--accent-text)}

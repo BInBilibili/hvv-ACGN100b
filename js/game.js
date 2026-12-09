@@ -5097,19 +5097,35 @@ const paintSettingsButton=()=>{const button=byId('settingsButton');button.innerH
 function readSettings(){
   try{return Object.assign({},SETTINGS_DEFAULTS,JSON.parse(localStorage.getItem('anime-settings')||'{}'));}catch{return Object.assign({},SETTINGS_DEFAULTS);}
 }
+// the sample card for the UR 卡面 picker: the player's own first UR, else a fixed one (upstream does the same)
+const SETTINGS_SAMPLE_UR=12393;
+function settingsSample(){
+  const ur=new Set(ANIME.urIds());
+  for(const key of save.keys){const id=Number(key);if(ur.has(id))return id;}
+  return SETTINGS_SAMPLE_UR;
+}
 function showSettings(){
-  const s=readSettings();
+  const s=readSettings(),id=settingsSample();
+  const option=(style,label)=>`<button type="button" class="ur-art-option" data-ur-art="${style}" aria-pressed="${(style==='ai')===s.urArt}"><img src="${style==='ai'?`assets/cards/${id}.webp`:`assets/ur-bgm/${id}.webp`}" alt="" decoding="async"><span>${label}</span></button>`;
   openDialog('设置',`<div class="settings-list">
-    <label class="setting-row"><span class="setting-text"><b>UR 专属卡面</b><small>关闭后，120 位 UR 角色改用 Bangumi 立绘/截图</small></span><input type="checkbox" class="setting-switch" id="settingUrArt" ${s.urArt?'checked':''}></label>
+    <div class="setting-block"><p class="setting-name">UR 卡面</p><div class="ur-art-options" role="group" aria-label="UR 卡面">${option('bgm','原图')}${option('ai','AI 图')}</div></div>
     <label class="setting-row"><span class="setting-text"><b>严格人气决定稀有度</b><small>按人气名次重排：前 120 名 UR，接着 750 名 SSR、3001 名 SR、9004 名 R，其余 N</small></span><input type="checkbox" class="setting-switch" id="settingStrictTiers" ${s.strictTiers?'checked':''}></label>
   </div><p class="gift-message">改动后页面会自动刷新</p>`);
 }
 byId('settingsButton').addEventListener('click',()=>{sfx('nav');showSettings();});
+dialog.addEventListener('click',event=>{
+  const pick=event.target.closest('#dialogBody [data-ur-art]');
+  if(!pick)return;
+  const style=pick.dataset.urArt;
+  if((style==='ai')===readSettings().urArt)return;
+  try{localStorage.setItem('anime-settings',JSON.stringify(Object.assign(readSettings(),{urArt:style==='ai'})));}catch{}
+  sfx('tick');
+  setTimeout(()=>location.reload(),150);
+});
 dialog.addEventListener('change',event=>{
-  const el=event.target.closest('#settingUrArt,#settingStrictTiers');
+  const el=event.target.closest('#settingStrictTiers');
   if(!el)return;
-  const patch=el.id==='settingUrArt'?{urArt:el.checked}:{strictTiers:el.checked};
-  try{localStorage.setItem('anime-settings',JSON.stringify(Object.assign(readSettings(),patch)));}catch{}
+  try{localStorage.setItem('anime-settings',JSON.stringify(Object.assign(readSettings(),{strictTiers:el.checked})));}catch{}
   sfx('tick');
   setTimeout(()=>location.reload(),150);
 });

@@ -3505,13 +3505,6 @@ multiButton.addEventListener('click',event=>{
   sfx('nav');
   startMulti(Math.min(multiTotal(),ALL_OPEN_MAX)); // 直接全开，不弹窗、不收费
 });
-dialog.addEventListener('click',event=>{
-  if(!event.target.closest('[data-all-go]'))return;
-  const plan=allPlan();
-  dialog.close();
-  if(!plan.packs)return;
-  startMulti(plan.packs,plan.cost);
-});
 function startMulti(limit){
   limit=Math.min(Math.floor(limit)||0,multiTotal()); // never more than what the tray actually holds
   if(!multiReady()||!(limit>0))return;

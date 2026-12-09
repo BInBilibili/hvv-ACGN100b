@@ -1937,3 +1937,13 @@ html.dark :is(dialog,.update-bar) .claim:not(.danger){color:var(--accent-ink);ba
 /* 图鉴搜不到时的「去指定兑换」按钮 */
 .pick-jump{margin-top:12px;height:38px;padding:0 20px;border:0;border-radius:99px;font:inherit;font-size:13px;font-weight:750;color:var(--accent-ink);background:var(--accent);cursor:pointer}
 .pick-jump:active{transform:scale(.96)}
+
+/* 拖动卡包：拖起来的影子 + 放下的目标高亮 */
+.keep-ghost{position:fixed;left:0;top:0;z-index:90;pointer-events:none;border-radius:10px;object-fit:fill;
+  box-shadow:0 22px 44px -18px #000000cc,0 0 0 1px #ffffff22 inset;transition:transform .05s linear;will-change:transform}
+.keep-ghost-plain{background:var(--panel-2);border-radius:10px}
+body.pack-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
+.tray-pack.pack-lifted{opacity:.22;filter:saturate(.4)}
+.keep-shell.drop-hot{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 18%,transparent);transform:scale(1.04)}
+.tray-wrap.drop-hot .tray-shell{outline:2px solid var(--accent);outline-offset:3px;border-radius:22px}
+.tray-wrap.drop-dull .tray,.keep-shell.drop-dull{opacity:.45}

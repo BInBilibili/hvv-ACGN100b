@@ -4006,35 +4006,93 @@ byId('marketView').addEventListener('click',event=>{
 
 /* ---------- pack tray: the other packs wait in a shallow groove under the pack ---------- */
 const tray=byId('tray'),trayWrap=byId('trayWrap');
-/* ---------- 保留区：长按托盘里的包放进保留区，长按保留区的包取出来 ---------- */
-let trayLongPress=false,longPressTimer=0;
+/* ---------- 保留区：长按托起卡包，拖到另一侧松手（上游同款拖动） ---------- */
+let trayLongPress=false,longPressTimer=0,packDrag=null;
 function stopLongPress(){clearTimeout(longPressTimer);longPressTimer=0;}
+const keepTrayEl=byId('keepTray');
+function packSlot(key){
+  return tray.querySelector(`[data-pack="${CSS.escape(key)}"]`)??keepTrayEl?.querySelector(`[data-pack="${CSS.escape(key)}"]`)??null;
+}
+// the lifted pack's picture: the mini canvas already holds its pixels
+function packGhostFrom(slot){
+  const ghost=document.createElement('img');
+  ghost.className='keep-ghost';ghost.alt='';ghost.draggable=false;
+  const canvas=slot.querySelector('canvas');
+  try{if(canvas)ghost.src=canvas.toDataURL('image/png');}catch{}
+  if(!ghost.src)ghost.classList.add('keep-ghost-plain');
+  return ghost;
+}
+function dropTargets(){ // which shell accepts the pack right now
+  const keep=isKept(packDrag?.key??'');
+  return {into:keep?trayWrap:byId('keepShell'),out:keep?byId('keepShell'):trayWrap};
+}
+function startPackDrag(slot,event){
+  const key=slot.dataset.pack;
+  if(!save.packs[key])return;
+  const r=slot.getBoundingClientRect();
+  const ghost=packGhostFrom(slot);
+  ghost.style.width=r.width+'px';ghost.style.height=r.height+'px';
+  document.body.appendChild(ghost);
+  packDrag={key,ghost,kept:isKept(key),slot,dx:event.clientX-r.left,dy:event.clientY-r.top,over:false};
+  ghost.style.transform=`translate(${r.left}px,${r.top}px) scale(1.04)`;
+  slot.classList.add('pack-lifted');
+  document.body.classList.add('pack-dragging');
+  sfx('charge');
+}
+function movePackDrag(event){
+  if(!packDrag)return;
+  const {ghost,dx,dy}=packDrag;
+  ghost.style.transform=`translate(${event.clientX-dx}px,${event.clientY-dy}px) scale(1.08) rotate(-2deg)`;
+  const {into,out}=dropTargets();
+  for(const el of [into,out])if(el)el.classList.remove('drop-hot');
+  if(!into)return;
+  const r=into.getBoundingClientRect(),pad=10;
+  const over=event.clientX>r.left-pad&&event.clientX<r.right+pad&&event.clientY>r.top-pad&&event.clientY<r.bottom+pad;
+  packDrag.over=over;
+  into.classList.toggle('drop-hot',over);
+  if(out)out.classList.toggle('drop-dull',over);
+}
+function endPackDrag(){
+  const d=packDrag;if(!d)return;
+  packDrag=null;stopLongPress();
+  const shell=byId('keepShell');
+  for(const el of [shell,trayWrap])if(el){el.classList.remove('drop-hot','drop-dull');}
+  document.body.classList.remove('pack-dragging');
+  d.slot.classList.remove('pack-lifted');
+  d.ghost.remove();
+  if(d.over){ // dropped on the other side
+    animateKeep(d.key);
+    sfx('claim');
+  }
+  setTimeout(()=>{trayLongPress=false;},400);
+}
 trayWrap.addEventListener('pointerdown',event=>{
   const pack=event.target.closest('[data-pack]');
-  if(!pack||screen!=='home'||dialog.open)return;
+  if(!pack||screen!=='home'||dialog.open||packDrag)return;
   const key=pack.dataset.pack;
+  const x=event.clientX,y=event.clientY;
   stopLongPress();
   longPressTimer=setTimeout(()=>{
     if(!save.packs[key])return;
     trayLongPress=true;
-    animateKeep(key);
-    sfx('claim');
-    setTimeout(()=>{trayLongPress=false;},700);
-  },480);
+    startPackDrag(pack,{clientX:x,clientY:y});
+    if(navigator.vibrate)try{navigator.vibrate(8);}catch{}
+  },360);
 },{passive:true});
-for(const type of ['pointerup','pointercancel','pointermove','pointerleave'])trayWrap.addEventListener(type,event=>{
-  if(type==='pointermove'){
-    const pack=event.target.closest('[data-pack]');
-    if(pack&&Math.abs(event.movementX)+Math.abs(event.movementY)>10)stopLongPress();
-    return;
-  }
+addEventListener('pointermove',event=>{
+  if(packDrag){movePackDrag(event);return;}
+  if(!longPressTimer)return;
   stopLongPress();
 },{passive:true});
-trayWrap.addEventListener('click',event=>{ // a long press must not also pick the pack
+addEventListener('pointerup',()=>{ if(packDrag)endPackDrag(); else stopLongPress(); },{passive:true});
+addEventListener('pointercancel',()=>{ if(packDrag)endPackDrag(); else stopLongPress(); },{passive:true});
+// while a pack is lifted the page must not scroll under it
+addEventListener('touchmove',event=>{ if(packDrag)event.preventDefault(); },{passive:false});
+trayWrap.addEventListener('click',event=>{ // a lift is not a pick
   if(!trayLongPress)return;
   event.stopPropagation();event.preventDefault();
 },true);
-byId('keepTray').addEventListener('click',event=>{
+keepTrayEl.addEventListener('click',event=>{
   const chip=event.target.closest('[data-pack]');
   if(!chip||trayLongPress)return;
   sfx('tick');selectPack(chip.dataset.pack);
@@ -4042,9 +4100,8 @@ byId('keepTray').addEventListener('click',event=>{
 byId('keepHint').addEventListener('click',()=>{
   if(dialog.open||screen!=='home')return;
   sfx('nav');
-  openDialog('保留区','<p class="gift-lead">放进保留区的包，全开不会动它们</p><p class="quick-note">长按托盘里的卡包 0.5 秒，就放进保留区；长按保留区里的包，就取出来</p><p class="quick-note">保留区的包点一下照样能手动开，快满级的时候可以先攒着</p>');
+  openDialog('保留区','<p class="gift-lead">放进保留区的包，全开不会动它们</p><p class="quick-note">长按托盘里的卡包，托起来后拖进右边这一格；长按保留区里的包，拖回托盘就取出来</p><p class="quick-note">保留区的包点一下照样能手动开，快满级的时候可以先攒着</p>');
 });
-
 
 tray.addEventListener('scroll',trayEdges,{passive:true});
 addEventListener('resize',trayEdges);

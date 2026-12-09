@@ -32,7 +32,7 @@ const TEN_PULL_COST=100;
 const TEN=10;
 // The 星辰 shop: random and rotating work ten-pulls at 100, a work of the player's choice at 150, and a card the player
 // does not have yet bought outright (SR 150 / SSR 400 / UR 1,200; N and R are not for sale).
-const SHOP=Object.freeze({random:TEN_PULL_COST,shelfWork:TEN_PULL_COST,pickWork:150,namePack:30,card:Object.freeze([0,0,150,400,1200])});
+const SHOP=Object.freeze({random:TEN_PULL_COST,shelfWork:TEN_PULL_COST,pickWork:150,namePack:30,card:Object.freeze([20,50,150,400,1200])});
 const cardPrice=tier=>SHOP.card[tier]||0;
 // The packs the shop sells: `base:10` (random) and `work:10:<work>`. Nothing else gives these keys.
 const isStardustPack=key=>key==='base:10'||String(key).startsWith('work:10:');

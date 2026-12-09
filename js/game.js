@@ -3755,7 +3755,7 @@ function renderShop(state=marketState()){
   const offers=[[SHOP_RANDOM,'随机十连','random'],...(state.works??[]).map(w=>[shopWorkKey(w),packKind(shopWorkKey(w)).name.replace(/包$/,'')+'十连','work:'+w]),
     ['past:1','前世回忆包','past'],['namesake:1','同名之缘包','namesake']];
   const costOf=id=>id==='past'||id==='namesake'?E.SHOP.namePack:E.SHOP.random;
-  const cardPrices=[2,3,4].map(t=>`<span class="sp-tier"><span class="rarity ${RARITIES[t].key}">${RARITIES[t].key}</span>${number(E.cardPrice(t))}</span>`).join('');
+  const cardPrices=[0,1,2,3,4].map(t=>`<span class="sp-tier"><span class="rarity ${RARITIES[t].key}">${RARITIES[t].key}</span>${number(E.cardPrice(t))}</span>`).join('');
   shop.innerHTML=`<div class="shop-head"><h3>星辰商店</h3><p class="shop-balance">${STAR_ICON}<b data-stardust></b></p></div><p class="shop-note">重复的卡会换成星辰。十连至少 1 张 SSR 或以上，星辰换来的卡不加经验</p>
     <div class="shop-grid">${offers.map(([key,name,id],i)=>`<div class="offer shop-offer${i?'':' shop-random'}" style="--i:${i}"><div class="offer-pack"><canvas data-mini="${key}" aria-hidden="true"></canvas></div><div class="offer-name" title="${safe(name)}">${safe(name)}</div><button type="button" class="claim" data-shop="${id}" data-cost="${costOf(id)}">${price(costOf(id))} 兑换</button></div>`).join('')}</div>
     <div class="shop-picks">
@@ -3811,7 +3811,7 @@ function shopWorks(){ // every 作品十连 candidate, most popular first, with 
 // is not searchable, until it is bought (the purchase plays its reveal).
 const veiled=tier=>tier>=3;
 function shopCards(){ // every card on sale (SR, SSR, UR), most popular first
-  return cardIndex??=ANIME.idsOfTiers([2,3,4]).map(id=>{
+  return cardIndex??=ANIME.idsOfTiers([0,1,2,3,4]).map(id=>{
     const c=ANIME.card(id);
     return {id,tier:c.tier,text:(veiled(c.tier)?'':searchKey(c.name)+'\n'+searchKey(c.ja)+'\n')+searchKey(c.work)};
   });
@@ -3821,7 +3821,7 @@ function openPicker(kind){
   picker={kind,query:'',tier:null,shown:PICK_PAGE};
   const tools=kind==='works'
     ?`<p class="pick-note">${number(shopWorks().length)} 部作品任选一部 · 十张卡全部出自该作品</p>`
-    :`<div class="pick-tiers" role="group" aria-label="稀有度">${[null,2,3,4].map(t=>`<button type="button" data-pick-tier="${t??''}" aria-pressed="${t===null}">${t===null?'全部':`<span class="rarity ${RARITIES[t].key}">${RARITIES[t].key}</span>${number(E.cardPrice(t))}`}</button>`).join('')}</div>`;
+    :`<div class="pick-tiers" role="group" aria-label="稀有度">${[null,4,3,2,1,0].map(t=>`<button type="button" data-pick-tier="${t??''}" aria-pressed="${t===null}">${t===null?'全部':`<span class="rarity ${RARITIES[t].key}">${RARITIES[t].key}</span>${number(E.cardPrice(t))}`}</button>`).join('')}</div>`;
   openDialog(kind==='works'?'自选作品十连':'指定兑换',`<div class="pick-tools"><div class="pick-search-row"><input type="search" class="gift-input pick-search" id="pickSearch" autocomplete="off" spellcheck="false" placeholder="${kind==='works'?'搜索作品名':'搜索作品或角色'}" aria-label="搜索"><span class="pick-balance" aria-label="星辰余额">${STAR_ICON}<b data-stardust></b></span></div>${tools}<p class="pick-count" id="pickCount" aria-live="polite"></p></div><div class="${kind==='works'?'pick-works':'pick-cards'}" id="pickList"></div><button type="button" class="pick-more" id="pickMore" hidden>显示更多</button>`);
   byId('dialog').classList.add('picker');
   renderPicker();

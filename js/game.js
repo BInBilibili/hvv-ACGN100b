@@ -3117,6 +3117,7 @@ byId('tenMore').addEventListener('click',event=>{
   const gridTop=gridView.scrollTop,mainTop=mainViewport.scrollTop;
   ten.cards.push(...next.map(x=>x.p));
   ten.gains.push(...next.map(x=>x.g));
+  ten.up.push(...next.map(()=>true)); // 展开的卡也是正面
   renderTen();
   gridView.scrollTop=gridTop;mainViewport.scrollTop=mainTop;
   sfx('tick');

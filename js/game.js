@@ -3099,10 +3099,17 @@ function renderTen(){
   const sum=byId('runSum');sum.hidden=!ten.summary;
   if(ten.summary)ten.summary.showing=ten.cards.length;
   sum.innerHTML=ten.summary?multiSumMarkup(ten.summary):'';
+  // 「再显示 N 张」挂在卡格下面：只有滑到最底部才看得到
+  const more=byId('tenMore');
+  if(more){
+    const left=ten.summary?.full?Math.max(0,ten.summary.full.length-ten.cards.length):0;
+    more.hidden=!left;
+    more.innerHTML=left?`<button type="button" class="claim rs-more-btn" data-ten-more>再显示 ${number(Math.min(MULTI_TILES,left))} 张</button><p class="rs-note">还有 ${number(left)} 张（已经全部收进图鉴）</p>`:'';
+  }
   tenButtons();
 }
 // 全开汇总页的「再显示 N 张」：把下一批塞进 ten.cards 再重画，滚动位置原样还回去
-byId('runSum').addEventListener('click',event=>{
+byId('tenMore').addEventListener('click',event=>{
   const button=event.target.closest('[data-ten-more]');
   if(!button||!ten?.summary?.full)return;
   const full=ten.summary.full,from=ten.cards.length,next=full.slice(from,from+MULTI_TILES);
@@ -3586,9 +3593,9 @@ function multiSumMarkup(s){
   const tiers=[4,3,2,1,0].filter(t=>s.tiers[t]||t>=3).map(t=>`<span class="rs-tier"><span class="rarity ${RARITIES[t].key}">${RARITIES[t].key}</span><b>${number(s.tiers[t])}</b>${s.fresh[t]?`<i>新 ${number(s.fresh[t])}</i>`:''}</span>`).join('');
   const more=[s.spent?`花了 ${number(s.spent)} 星辰`:'免费',`重复的卡换回 ${number(s.stardust)} 星辰`];
   const left=s.full?Math.max(0,s.full.length-(s.showing??0)):0;
-  const moreButton=left?`<div class="rs-actions"><button type="button" class="claim rs-more-btn" data-ten-more>再显示 ${number(Math.min(MULTI_TILES,left))} 张</button><p class="rs-note">还有 ${number(left)} 张，点按钮展开（已经全部收进图鉴）</p></div>`
+  const tail=left?`<p class="rs-note">还有 ${number(left)} 张，滑到底部继续展开</p>`
     :(s.more?`<p class="rs-note">另有 ${number(s.more)} 张新卡已收进图鉴</p>`:'');
-  return `<p class="rs-lead">开了 <b>${number(s.packs)}</b> 包 · ${number(total)} 张卡</p><div class="rs-tiers">${tiers}</div><p class="rs-more">${more.join(' · ')}</p>${moreButton}`;
+  return `<p class="rs-lead">开了 <b>${number(s.packs)}</b> 包 · ${number(total)} 张卡</p><div class="rs-tiers">${tiers}</div><p class="rs-more">${more.join(' · ')}</p>${tail}`;
 }
 
 /* ---------- entries ---------- */

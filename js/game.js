@@ -4049,7 +4049,7 @@ function renderPicker(append=false){
   if(picker.kind==='works'){
     html=page.map(({w,info,counts,top})=>{
       const p=top?loadPerson(top):null,meta=[info.mediaName,info.year].filter(Boolean).join(' · ');
-      return `<div class="pick-work">${p?`<span class="pick-thumb">${cardArt(p,[120,160],true)}</span>`:''}<div class="pw-main"><b class="pw-title">${safe(info.title)}</b><span class="pw-meta">${meta?safe(meta)+' · ':''}<span class="pw-size">共 ${number(info.size)} 张</span></span><span class="pw-tiers">${tierCountsMarkup(counts)}</span></div><button type="button" class="claim pick-buy" data-pick="${w}" data-cost="${E.SHOP.pickWork}" aria-label="${safe(info.title)}，${E.SHOP.pickWork} 星辰">${price(E.SHOP.pickWork)}</button></div>`;
+      return `<div class="pick-work">${p?`<span class="pick-thumb">${cardArt(p,[120,160],true)}</span>`:''}<div class="pw-main"><b class="pw-title">${safe(info.title)}</b><span class="pw-meta">${meta?safe(meta)+' · ':''}<span class="pw-size">共 ${number(info.size)} 张</span></span><span class="pw-tiers">${tierCountsMarkup(counts)}</span></div><button type="button" class="claim pick-buy" data-pick="${w}" data-cost="${pickWorkCost(w)}" aria-label="${safe(info.title)}，${pickWorkCost(w)} 星辰">${price(pickWorkCost(w))}</button></div>`;
     }).join('');
     byId('pickCount').textContent=picker.query?`找到 ${number(rows.length)} 部作品`:'';
   }else{

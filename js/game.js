@@ -1979,6 +1979,9 @@ let screen='home',viewed=null,resultSource='home',binderReturn=null,opening=fals
 const BINDER_PAGE=20;
 // 按作品: binderMode 'works' shows the work list (binderWork null) or one work's cards
 let binderMode='cards',binderWork=null,worksQuery='',worksPage=0,workPage=0,worksScroll=0;
+// 全部 / 已收藏 search the player's own cards by name (Chinese or Japanese) and work
+let binderQuery='';const binderText=new Map();
+const cardSearchText=key=>{if(!binderText.has(key)){const c=ANIME.card(key);binderText.set(key,c?searchKey(c.name)+'\n'+searchKey(c.ja)+'\n'+searchKey(c.work):'');}return binderText.get(key);};
 const WORKS_PAGE=30;
 const tierFilter=byId('tierFilter'),tierOfKey=new Map();
 tierFilter.innerHTML=RARITIES.map((rarity,tier)=>`<button type="button" class="rarity ${rarity.key}" data-tier="${tier}" aria-pressed="false">${rarity.key}</button>`).join('');
@@ -2684,7 +2687,7 @@ function renderBinder(){
   byId('allTab').setAttribute('aria-pressed',String(!works&&!binderFilter));
   byId('favoritesTab').setAttribute('aria-pressed',String(!works&&binderFilter));
   byId('worksTab').setAttribute('aria-pressed',String(works));
-  tierFilter.hidden=binderGroups.hidden=binderSortBar.hidden=works;
+  tierFilter.hidden=binderGroups.hidden=binderSortBar.hidden=byId('binderSearchWrap').hidden=works;
   byId('worksTools').hidden=!works||binderWork!==null;
   byId('worksList').hidden=!works||binderWork!==null;
   byId('workHead').hidden=!works||binderWork===null;
@@ -2702,6 +2705,8 @@ function renderBinder(){
   if(binderTier!==null)keys=keys.filter(key=>keyTier(key)===binderTier);
   if(binderMedia!==null)keys=keys.filter(key=>ANIME.card(key)?.media===binderMedia);
   if(binderEra!==null)keys=keys.filter(key=>binderEraOf(ANIME.card(key)?.year)===binderEra);
+  const query=searchKey(binderQuery);
+  if(query)keys=keys.filter(key=>cardSearchText(key).includes(query));
   for(const [group,value,attr] of [['media',binderMedia,'media'],['era',binderEra,'era']]){
     const row=binderGroups.querySelector(`[data-group="${group}"]`);row.classList.toggle('active',value!==null);
     row.querySelectorAll('button').forEach(button=>button.setAttribute('aria-pressed',String(Number(button.dataset[attr])===value)));
@@ -2716,7 +2721,8 @@ function renderBinder(){
   const shown=binderOrder(keys);
   binderPage=renderPager(binderPage,shown.length,BINDER_PAGE);
   if(shown.length===0){
-    list.innerHTML=`<p class="empty">${binderFilter?'暂无收藏':binderTier!==null||binderMedia!==null||binderEra!==null?'没有符合条件的卡':'暂无卡片'}</p>`;
+    list.innerHTML=query?`<p class="empty">图鉴里没有「${safe(binderQuery.trim())}」${binderTier!==null||binderMedia!==null||binderEra!==null||binderFilter?'（已按上面的条件筛选）':''}<br><small>还没拥有的卡，可以在市场的「指定兑换」里搜</small></p>`
+      :`<p class="empty">${binderFilter?'暂无收藏':binderTier!==null||binderMedia!==null||binderEra!==null?'没有符合条件的卡':'暂无卡片'}</p>`;
     return;
   }
   const people=shown.slice(binderPage*BINDER_PAGE,(binderPage+1)*BINDER_PAGE).map(loadPerson);
@@ -2896,6 +2902,13 @@ byId('worksTab').addEventListener('click',()=>{
   sfx('tick');binderMode='works';binderFilter=false;binderWork=null;renderBinder();
 });
 byId('worksSearch').addEventListener('input',event=>{worksQuery=event.target.value;worksPage=0;renderWorksList();});
+// 图鉴 search: debounce a little so a fast typer does not re-render 20 tiles per keystroke
+let binderSearchTimer=0;
+byId('binderSearch').addEventListener('input',event=>{
+  const value=event.target.value;
+  clearTimeout(binderSearchTimer);
+  binderSearchTimer=setTimeout(()=>{binderQuery=value;binderPage=0;renderBinder();},120);
+});
 byId('worksList').addEventListener('click',event=>{
   const row=event.target.closest('[data-work]');if(!row)return;
   sfx('tick');worksScroll=mainViewport.scrollTop;binderWork=Number(row.dataset.work);workPage=0;renderBinder();
@@ -3717,7 +3730,9 @@ function buyTenPull(button){
 // ---- the two pickers (a dialog each): 自选作品十连 and 指定兑换 ----
 const PICK_PAGE=24;
 let picker=null; // {kind:'works'|'cards', query, tier (cards: null = every tier on sale), shown}
-const searchKey=text=>String(text??'').normalize('NFKC').toLowerCase().replace(/[\s·・:：~～〜!！?？,，.。'"“”「」『』()（）\-]/g,'');
+// Bangumi's names are the official translations; players often type the common ones (马里奥 for 马力欧 ...)
+const SEARCH_ALIASES=[[/马里奥/g,'马力欧'],[/库巴/g,'酷霸'],[/路易基/g,'路易吉'],[/桃花公主|桃子公主/g,'碧姬']];
+const searchKey=text=>SEARCH_ALIASES.reduce((s,[from,to])=>s.replace(from,to),String(text??'').normalize('NFKC').toLowerCase().replace(/[\s·・:：~～〜!！?？,，.。'"“”「」『』()（）\-]/g,''));
 let workIndex=null,cardIndex=null;
 function shopWorks(){ // every 作品十连 candidate, most popular first, with its tier counts
   return workIndex??=ANIME.workCandidates().map(w=>{

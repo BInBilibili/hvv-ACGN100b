@@ -1855,3 +1855,7 @@ html.dark .offer.free:not(.base) .market-timer b,html.dark .offer.free .free-tim
 @media(hover:hover){html.dark :is(.icon-button,.index-button):hover{background:var(--panel-2);border-color:var(--line-2)}}
 /* the original's dark plum buttons would sink into the night panels: they take the violet button */
 html.dark :is(dialog,.update-bar) .claim:not(.danger){color:var(--accent-ink);background:var(--button);box-shadow:inset 0 1px 0 color-mix(in srgb,var(--ink) 25%,transparent),0 6px 12px -8px var(--shadow)}
+
+/* 图鉴 search (game.js binderQuery) */
+.binder-search{margin:0 0 12px}
+.binder .empty small{display:block;margin-top:6px;font-size:12px;color:var(--dim)}

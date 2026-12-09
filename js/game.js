@@ -5248,6 +5248,10 @@ function applyStrictTiersLive(){
   const at=performance.now();
   window.ANIME=AnimePool.createPool(window.ANIME_DATA,{strictTiers:readSettings().strictTiers});
   if(window.ANIME_SITE)window.ANIME_SITE.urArtIds=new Set(window.ANIME.urIds());
+  // 这些缓存里存着旧档位：不清掉的话界面上的稀有度不会变
+  ANIME_PEOPLE.clear();tierOfKey.clear();
+  workIndex=null;cardIndex=null;binderWorkRows=null;
+  viewed=null;
   paintPackTextures();wakePack();
   renderTray();renderPile();renderLevel();renderChest();
   if(screen==='binder')renderBinder();

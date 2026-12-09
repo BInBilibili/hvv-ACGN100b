@@ -3096,9 +3096,24 @@ function renderTen(){
   for(const tier of new Set(ten.cards.map(p=>p.tier)))cardBackUrl(BACK_OF_TIER[tier],TEN_BACK_RATIO).then(url=>{if(url)tenCards.style.setProperty('--tc-back-'+tier,url);});
   byId('tenTitle').textContent=ten.summary?(ten.summary.title||'连开结果'):ten.run?`连开 ${ten.run.next} / ${ten.run.rounds.length}`:packKind(ten.pack).name+(ten.base?'十连':'');
   gridView.classList.toggle('ten-summary',!!ten.summary);
-  const sum=byId('runSum');sum.hidden=!ten.summary;sum.innerHTML=ten.summary?multiSumMarkup(ten.summary):'';
+  const sum=byId('runSum');sum.hidden=!ten.summary;
+  if(ten.summary)ten.summary.showing=ten.cards.length;
+  sum.innerHTML=ten.summary?multiSumMarkup(ten.summary):'';
   tenButtons();
 }
+// 全开汇总页的「再显示 N 张」：把下一批塞进 ten.cards 再重画，滚动位置原样还回去
+byId('runSum').addEventListener('click',event=>{
+  const button=event.target.closest('[data-ten-more]');
+  if(!button||!ten?.summary?.full)return;
+  const full=ten.summary.full,from=ten.cards.length,next=full.slice(from,from+MULTI_TILES);
+  if(!next.length)return;
+  const gridTop=gridView.scrollTop,mainTop=mainViewport.scrollTop;
+  ten.cards.push(...next.map(x=>x.p));
+  ten.gains.push(...next.map(x=>x.g));
+  renderTen();
+  gridView.scrollTop=gridTop;mainViewport.scrollTop=mainTop;
+  sfx('tick');
+});
 // what 再来十连 would open: another of the same pack, or (for the 星辰 shop's packs) one bought with 星辰
 function tenAgainOffer(){
   if(!ten)return null;
@@ -3562,14 +3577,18 @@ function multiSummary(){
   const seen=new Set(),picks=[];
   m.cards.forEach((p,i)=>{const key=personKey(p);if(seen.has(key)||p.tier<2&&m.gains[i])return;seen.add(key);picks.push(i);});
   picks.sort((a,b)=>m.cards[b].tier-m.cards[a].tier||a-b);
-  const shown=picks.slice(0,MULTI_TILES);
-  openTen(null,shown.map(i=>m.cards[i]),shown.map(i=>m.gains[i]),false,null,{...m.sum,more:picks.length-shown.length});
+  const full=picks.map(i=>({p:m.cards[i],g:m.gains[i]}));
+  const first=full.slice(0,MULTI_TILES);
+  openTen(null,first.map(x=>x.p),first.map(x=>x.g),false,null,{...m.sum,full});
 }
 function multiSumMarkup(s){
   const total=s.tiers.reduce((a,b)=>a+b,0);
   const tiers=[4,3,2,1,0].filter(t=>s.tiers[t]||t>=3).map(t=>`<span class="rs-tier"><span class="rarity ${RARITIES[t].key}">${RARITIES[t].key}</span><b>${number(s.tiers[t])}</b>${s.fresh[t]?`<i>新 ${number(s.fresh[t])}</i>`:''}</span>`).join('');
   const more=[s.spent?`花了 ${number(s.spent)} 星辰`:'免费',`重复的卡换回 ${number(s.stardust)} 星辰`];
-  return `<p class="rs-lead">开了 <b>${number(s.packs)}</b> 包 · ${number(total)} 张卡</p><div class="rs-tiers">${tiers}</div><p class="rs-more">${more.join(' · ')}</p>${s.more?`<p class="rs-note">另有 ${number(s.more)} 张新卡已收进图鉴</p>`:''}`;
+  const left=s.full?Math.max(0,s.full.length-(s.showing??0)):0;
+  const moreButton=left?`<div class="rs-actions"><button type="button" class="claim rs-more-btn" data-ten-more>再显示 ${number(Math.min(MULTI_TILES,left))} 张</button><p class="rs-note">还有 ${number(left)} 张，点按钮展开（已经全部收进图鉴）</p></div>`
+    :(s.more?`<p class="rs-note">另有 ${number(s.more)} 张新卡已收进图鉴</p>`:'');
+  return `<p class="rs-lead">开了 <b>${number(s.packs)}</b> 包 · ${number(total)} 张卡</p><div class="rs-tiers">${tiers}</div><p class="rs-more">${more.join(' · ')}</p>${moreButton}`;
 }
 
 /* ---------- entries ---------- */

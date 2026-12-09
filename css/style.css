@@ -1912,3 +1912,9 @@ html.dark :is(dialog,.update-bar) .claim:not(.danger){color:var(--accent-ink);ba
 .keep-hint:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:16px}
 /* 只剩保留区时，托盘空架隐藏 */
 .tray-wrap.tray-only-keep .tray-shell{display:none}
+
+/* 全开汇总页的「再显示 N 张」按钮 */
+.rs-actions{margin-top:12px;display:grid;gap:6px;justify-items:center}
+.rs-more-btn{height:36px;padding:0 20px;border-radius:99px;border:0;font:inherit;font-size:13px;font-weight:750;color:var(--accent-ink);background:var(--accent);cursor:pointer}
+.rs-more-btn:active{transform:scale(.96)}
+.rs-actions .rs-note{margin:0}

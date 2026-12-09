@@ -35,7 +35,12 @@ const TEN=10;
 const SHOP=Object.freeze({random:TEN_PULL_COST,shelfWork:TEN_PULL_COST,pickWork:150,pickWorkPlain:30,namePack:30,card:Object.freeze([20,50,150,400,1200])});
 const cardPrice=tier=>SHOP.card[tier]||0;
 // 自选作品十连：有 SR 以上的作品 150，只有 N、R 的作品 30（上游同价）
-const pickWorkPrice=hasRare=>hasRare?SHOP.pickWork:SHOP.pickWorkPlain;
+const pickWorkPrice=present=>{
+  // present = the work's card count per tier [N,R,SR,SSR,UR]: any SR or better pays the full price
+  const list=Array.isArray(present)?present:[0,0,present?1:0,0,0];
+  const base=(list[2]||list[3]||list[4])?SHOP.pickWork:SHOP.pickWorkPlain;
+  return base;
+};
 // The packs the shop sells: `base:10` (random) and `work:10:<work>`. Nothing else gives these keys.
 const isStardustPack=key=>key==='base:10'||String(key).startsWith('work:10:');
 // Cards bought with 星辰 give no exp (so no level and no chest): otherwise buying a small work's ten-pull over and over

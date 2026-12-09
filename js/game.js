@@ -2706,6 +2706,15 @@ function renderWorksList(){
   mountArt(list);
 }
 // One work: its head (owned / total, per tier) and its cards in the binder grid, owned first.
+// The work page's way into the 星辰 shop (once the market is open): 指定兑换 of its missing cards, and its 自选十连.
+const shopOpen=()=>levelShown.lv>=2;
+function workShopMarkup(w,missing){
+  const pick=shopOpen()&&ANIME.isWorkCandidate(w),owned=(ANIME.ownedByWork(save.keys).get(w)?.owned??0)>0;
+  missing=missing&&shopOpen();
+  if(!owned&&!missing&&!pick)return '';
+  return `<div class="wh-actions">${owned?`<button type="button" class="wh-action" data-work-share>${SHARE_ICON}<span>分享</span></button>`:''}${missing?`<button type="button" class="wh-action" data-work-shop="cards">${SHOP_ICONS.cards}<span>兑换缺的卡</span></button>`:''}${pick?`<button type="button" class="wh-action" data-work-shop="works">${SHOP_ICONS.works}<span>自选十连</span><span class="wh-price">${price(pickWorkCost(w))}</span></button>`:''}</div>`;
+}
+const pickWorkCost=w=>E.pickWorkPrice(ANIME.tiersIn(`work:10:${w}`)); // anime-economy.js pickWorkPrice
 // 卡片页底部：这张卡所属作品收集了多少，点一下跳到作品的图鉴页
 function renderWorkBar(p){
   const bar=byId('workBar');
@@ -2732,7 +2741,7 @@ function renderWorkDetail(){
     <h3 class="wh-title">${safe(info.title)}</h3>${meta?`<p class="wh-meta">${safe(meta)}</p>`:''}
     <div class="wh-progress"><span class="wh-count">已收集 <b>${number(n)}</b> / ${number(info.size)}</span>${workBar(n,info.size)}</div>
     <div class="wh-tiers">${[4,3,2,1,0].filter(t=>totals[t]).map(t=>`<span class="tier-count${have[t]===totals[t]?' done':''}"><span class="rarity ${RARITIES[t].key}">${RARITIES[t].key}</span>${number(have[t])}/${number(totals[t])}</span>`).join('')}</div>
-    <div class="wh-actions"><button type="button" class="wh-action" data-work-share="${w}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4M5 14v5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5"/></svg><span>分享</span></button><button type="button" class="wh-action" data-work-buy="${w}"${n>=info.size?' disabled':''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h13m0 0-3-3m3 3-3 3M20 16H7m0 0 3-3m-3 3 3 3"/></svg><span>兑换缺的卡</span></button><button type="button" class="wh-action" data-work-ten="${w}"${ANIME.isWorkCandidate(w)?'':' disabled'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="7" height="14" rx="1.6"/><rect x="13" y="5" width="7" height="14" rx="1.6"/></svg><span>自选十连</span><b class="wh-cost">${number(workTenPrice(w))}</b></button></div>`;
+${workShopMarkup(w,n<info.size && n>0)}`;
   const ownedSet=new Set(save.keys),ids=ANIME.workCardIds(w); // highest tier first
   const order=[...ids.filter(id=>ownedSet.has(String(id))),...ids.filter(id=>!ownedSet.has(String(id)))];
   workPage=renderPager(workPage,order.length,BINDER_PAGE);
@@ -3121,21 +3130,11 @@ function shareWorkProgress(w){
   openDialog('分享进度',`<img class="share-picture" alt="" src="${c.toDataURL('image/png')}"><p class="gift-message">长按图片保存，或截图发给朋友</p>`);
 }
 byId('workHead').addEventListener('click',event=>{
-  const share=event.target.closest('[data-work-share]');
-  if(share){sfx('tick');shareWorkProgress(Number(share.dataset.workShare));return;}
-  const buy=event.target.closest('[data-work-buy]');
-  if(buy){
-    const w=Number(buy.dataset.workBuy);
-    sfx('nav');
-    openPicker('cards','',w); // 指定兑换，只看这部作品还没拿到的卡
-    return;
-  }
-  const ten=event.target.closest('[data-work-ten]');
-  if(ten){
-    const w=Number(ten.dataset.workTen);
-    if((save.stardust??0)<workTenPrice(w)){sfx('tick');return;}
-    sfx('claim');
-    buyPickedWork(w);
+  if(event.target.closest('[data-work-share]')&&binderWork!==null&&!dialog.open){const w=binderWork;sfx('nav');shareWorkProgress(w);return;}
+  const shop=event.target.closest('[data-work-shop]');
+  if(shop&&binderWork!==null){
+    if(shop.dataset.workShop==='works'){sfx('nav');openPicker('works',ANIME.workInfo(binderWork).title);}
+    else{sfx('nav');openPicker('cards','',binderWork);}
     return;
   }
   if(!event.target.closest('#workBack'))return;
@@ -3957,6 +3956,7 @@ function addShopPack(pack,cost,picked=save.shopPicks?.includes(pack)){
   }
 }
 const CHEVRON='<svg class="sp-go" viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const SHARE_ICON='<svg viewBox="0 0 24 24" aria-hidden="true" width="16" height="16"><path d="M12 15V4m0 0L8 8m4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 11H5a1.5 1.5 0 0 0-1.5 1.5v6A1.5 1.5 0 0 0 5 20h14a1.5 1.5 0 0 0 1.5-1.5v-6A1.5 1.5 0 0 0 19 11h-1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
 const SHOP_ICONS={
   works:'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="10" height="14" rx="1.8"/><path d="M16.5 7.5h2a1.5 1.5 0 0 1 1.5 1.5v8.5"/><circle cx="16.5" cy="15.5" r="3" fill="var(--panel)"/><path d="m18.7 17.7 2 2"/></svg>',
   cards:'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M12 7.2c.4 2.4 1.7 3.7 4.1 4.1-2.4.4-3.7 1.7-4.1 4.1-.4-2.4-1.7-3.7-4.1-4.1 2.4-.4 3.7-1.7 4.1-4.1Z" fill="currentColor" stroke="none"/></svg>',

@@ -1968,16 +1968,14 @@ body.pack-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 .work-link .wb-arrow{flex:none;font-size:16px;line-height:1;color:var(--dim)}
 .work-link:active{transform:scale(.99)}
 
-/* 作品页底部三个动作：分享 / 兑换缺的卡 / 自选十连 */
-.wh-actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
-.wh-action{flex:1 1 0;min-width:96px;display:flex;align-items:center;justify-content:center;gap:6px;height:38px;padding:0 10px;
-  border:1px solid var(--line-2);border-radius:12px;background:var(--panel);color:var(--ink-2);font:inherit;font-size:12px;font-weight:750;cursor:pointer}
-.wh-action svg{width:15px;height:15px;flex:none}
-.wh-action .wh-cost{font-size:11px;font-weight:800;color:var(--accent-ink);background:color-mix(in srgb,var(--accent) 22%,transparent);padding:1px 6px;border-radius:99px}
-.wh-action:active{transform:scale(.97)}
-.wh-action[disabled]{opacity:.45;cursor:default}
 /* 图鉴头部的「分享进度」 */
 .binder-share{display:inline-flex;align-items:center;gap:5px;margin-right:auto;padding:0 12px;height:32px;border:1px solid var(--line-2);border-radius:99px;background:var(--panel);color:var(--ink-2);font:inherit;font-size:12px;font-weight:750;cursor:pointer}
 .binder-share svg{width:14px;height:14px}
 .binder-share:active{transform:scale(.96)}
 .binder-tabs{display:flex;align-items:center;gap:8px}
+/* 作品页底部三个动作（上游样式） */
+.wh-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.wh-action{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px 0 10px;border:0;border-radius:17px;font-size:13px;font-weight:750;color:var(--accent-text);background:var(--accent-soft);cursor:pointer;font-family:inherit}
+.wh-action svg{width:18px;height:18px}
+.wh-price{display:inline-flex;align-items:center;gap:2px;margin-left:2px;font-weight:700;color:var(--ink)}
+.wh-price svg{width:14px;height:14px}

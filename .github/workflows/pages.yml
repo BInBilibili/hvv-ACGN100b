@@ -51,6 +51,8 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: _site
+          # 重跑失败任务时旧的 artifact 还在，会变成同名两份导致 deploy 失败
+          overwrite: true
 
       - name: Deploy
         id: deployment

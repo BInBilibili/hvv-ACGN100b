@@ -1165,7 +1165,7 @@ function migratePool(raw){
 }
 const LEGACY_KINDS=new Set(AnimePool.COUNTRY_KEYS.flatMap(k=>[k,k+'Rare'])); // still count for the 尝鲜 trophy
 function load(){
-  const fresh={pool:ANIME.poolTag,keys:[],favorites:[],pending:null,draws:0,sound:true,guideSeen:false,packs:{'base:1':BASE_START},baseLimited:true,chests:0,stardust:0,dupes:{},currentPack:'base:1',market:null,gifted:[],bought:[],shopPicks:[],pastLives:{},nameOverrides:{},freeUsed:[],giftDay:null,trophy:null,level:{lv:1,charge:0},parked:{},tenMode:'quick',newsSeen:''};
+  const fresh={pool:ANIME.poolTag,keys:[],favorites:[],pending:null,draws:0,sound:true,guideSeen:false,packs:{'base:1':BASE_START},baseLimited:true,chests:0,stardust:0,dupes:{},currentPack:'base:1',market:null,gifted:[],bought:[],shopPicks:[],pastLives:{},nameOverrides:{},freeUsed:[],giftDay:null,trophy:null,level:{lv:1,charge:0},parked:{},tenMode:'quick',newsSeen:'',gacha:E.newPity()};
   try{
     const raw=JSON.parse(localStorage.getItem(STORE));
     if(!raw)return fresh;
@@ -1200,7 +1200,7 @@ function load(){
     let pending=readPending(raw.pending);
     const parked=Object.fromEntries(Object.entries(raw.parked&&typeof raw.parked==='object'?raw.parked:{}).filter(([k])=>validPackKey(k)).map(([k,p])=>[k,readPending(p)]).filter(([,p])=>p).slice(0,80));
     if(pending&&!pending.rest&&packCards(pending.pack)<=1)pending.rest=[];
-    return {pool:ANIME.poolTag,keys,favorites,pending,draws:Number.isSafeInteger(raw.draws)&&raw.draws>=0?raw.draws:0,sound:raw.sound!==false,guideSeen:raw.guideSeen===true,packs,currentPack,market,gifted,bought,shopPicks,pastLives,nameOverrides,freeUsed,giftDay,trophy,level,parked,baseLimited:true,chests:Number.isSafeInteger(raw.chests)&&raw.chests>=0?raw.chests:0,stardust,dupes,tenMode:raw.tenMode==='single'?'single':'quick',newsSeen:typeof raw.newsSeen==='string'?raw.newsSeen.slice(0,20):''};
+    return {pool:ANIME.poolTag,keys,favorites,pending,draws:Number.isSafeInteger(raw.draws)&&raw.draws>=0?raw.draws:0,sound:raw.sound!==false,guideSeen:raw.guideSeen===true,packs,currentPack,market,gifted,bought,shopPicks,pastLives,nameOverrides,freeUsed,giftDay,trophy,level,parked,baseLimited:true,chests:Number.isSafeInteger(raw.chests)&&raw.chests>=0?raw.chests:0,stardust,dupes,tenMode:raw.tenMode==='single'?'single':'quick',newsSeen:typeof raw.newsSeen==='string'?raw.newsSeen.slice(0,20):'',gacha:E.readPity(raw.gacha,keys.some(key=>ANIME.card(key)?.tier===4))};
   }catch{
     storageIssue=true;
     return fresh;
@@ -2294,23 +2294,34 @@ function famousWeights(key,odds){
 }
 // The tier comes from the odds at the player's level now: any card of that tier in the pack, owned or not. `index` is the
 // card's place in its pack; only the very first card of a new save is fixed.
-function drawFromPack(key,index=0){
+function drawFromPack(key,pity=save.gacha,slot={index:0,size:1,best:0}){
   const kind=packKind(key),odds=E.levelOdds(save.level.lv);
+  // 保底: a due tier is forced; a pity fires only in a pack that has its tier (it waits otherwise), and the
+  // ten-pull rule's SSR falls back to the pack's own best tier (anime-economy.js pityFloor / packFloor)
+  const there=ANIME.tiersIn(key),floor=E.packFloor(E.pityFloor(pity,slot.size===E.TEN?slot:null,there),there);
   let id;
-  if(kind.famous)id=ANIME.drawFamous(key,kind.famous);
+  if(kind.famous&&!floor)id=ANIME.drawFamous(key,kind.famous);
+  else if(kind.famous)id=ANIME.draw(key,E.rollTier(famousWeights(key,kind.famous),floor,Math.random,odds));
   else{
     // a new player's very first card is always an N
-    const first=!kind.filter&&!save.draws&&!save.keys.length&&index===0;
+    const first=!kind.filter&&!save.draws&&!save.keys.length&&slot.index===0&&!floor;
     // a work pack only gives that work's characters: the tiers it lacks are dropped, the rest keep the level odds' proportions
-    const weights=E.packWeights(kind.weights,ANIME.tiersIn(key),odds);
-    id=ANIME.draw(key,first?0:E.rollTier(weights));
+    const weights=E.packWeights(kind.weights,there,floor,odds);
+    id=ANIME.draw(key,first?0:E.rollTier(weights,floor,Math.random,odds));
   }
-  return loadPerson(id);
+  const person=loadPerson(id);
+  E.advancePity(pity,person.tier);
+  return person;
 }
-// Every card of a pack is decided before tearing, so the tear can glow with the pack's best card.
+// Every card of a pack is decided before tearing, so the tear can glow with the pack's best card. The pity counters move
+// on a copy here and land in the save once the whole pack is drawn.
 function drawPack(key){
-  const total=packCards(key),people=[];
-  for(let index=0;index<total;index++)people.push(drawFromPack(key,index));
+  const total=packCards(key),pity={...save.gacha},people=[];
+  for(let index=0;index<total;index++){
+    const best=Math.max(0,...people.map(p=>p.tier));
+    people.push(drawFromPack(key,pity,{index,size:total,best}));
+  }
+  save.gacha=pity;
   return people;
 }
 // Bookkeeping for one drawn card (anime-economy.js collect): a new card joins the collection, one already owned turns
@@ -2564,7 +2575,7 @@ function finishPack(){
   save.draws++;trophyDay();
   collect(person);
   if(rest)for(const card of rest){const who=loadPerson(card.key);collect(who);revealQueue.push(who);}
-  else for(let n=1;n<total;n++){const who=drawFromPack(packKey,n);collect(who);revealQueue.push(who);}
+  else for(let n=1;n<total;n++){const who=drawFromPack(packKey,save.gacha,{index:n,size:total,best:Math.max(person.tier,...revealQueue.map(p=>p.tier))});collect(who);revealQueue.push(who);}
   revealTotal=1+revealQueue.length;
   if(save.packs[packKey]){save.packs[packKey]--;if(!save.packs[packKey]){delete save.packs[packKey];save.currentPack=ownedPacks()[0]??'base:1';}}
   save.pending=null;
@@ -3699,10 +3710,12 @@ const SHOP_ICONS={
 function renderShop(state=marketState()){
   const shop=byId('marketShop');
   shop.querySelectorAll('canvas').forEach(unmountMiniPack);
-  const offers=[[SHOP_RANDOM,'随机十连','random'],...(state.works??[]).map(w=>[shopWorkKey(w),packKind(shopWorkKey(w)).name.replace(/包$/,'')+'十连','work:'+w])];
+  const offers=[[SHOP_RANDOM,'随机十连','random'],...(state.works??[]).map(w=>[shopWorkKey(w),packKind(shopWorkKey(w)).name.replace(/包$/,'')+'十连','work:'+w]),
+    ['past:1','前世回忆包','past'],['namesake:1','同名之缘包','namesake']];
+  const costOf=id=>id==='past'||id==='namesake'?E.SHOP.namePack:E.SHOP.random;
   const cardPrices=[2,3,4].map(t=>`<span class="sp-tier"><span class="rarity ${RARITIES[t].key}">${RARITIES[t].key}</span>${number(E.cardPrice(t))}</span>`).join('');
   shop.innerHTML=`<div class="shop-head"><h3>星辰商店</h3><p class="shop-balance">${STAR_ICON}<b data-stardust></b></p></div><p class="shop-note">重复的卡会换成星辰。十连至少 1 张 SSR 或以上，星辰换来的卡不加经验</p>
-    <div class="shop-grid">${offers.map(([key,name,id],i)=>`<div class="offer shop-offer${i?'':' shop-random'}" style="--i:${i}"><div class="offer-pack"><canvas data-mini="${key}" aria-hidden="true"></canvas></div><div class="offer-name" title="${safe(name)}">${safe(name)}</div><button type="button" class="claim" data-shop="${id}" data-cost="${E.SHOP.random}">${price(E.SHOP.random)} 兑换</button></div>`).join('')}</div>
+    <div class="shop-grid">${offers.map(([key,name,id],i)=>`<div class="offer shop-offer${i?'':' shop-random'}" style="--i:${i}"><div class="offer-pack"><canvas data-mini="${key}" aria-hidden="true"></canvas></div><div class="offer-name" title="${safe(name)}">${safe(name)}</div><button type="button" class="claim" data-shop="${id}" data-cost="${costOf(id)}">${price(costOf(id))} 兑换</button></div>`).join('')}</div>
     <div class="shop-picks">
       <button type="button" class="shop-pick" data-open="works" style="--i:4"><span class="sp-icon">${SHOP_ICONS.works}</span><span class="sp-text"><b>自选作品十连</b><small>任选一部作品，抽它的十张卡</small></span><span class="sp-price">${price(E.SHOP.pickWork)}</span>${CHEVRON}</button>
       <button type="button" class="shop-pick" data-open="cards" style="--i:5"><span class="sp-icon">${SHOP_ICONS.cards}</span><span class="sp-text"><b>指定兑换</b><small class="sp-tiers">${cardPrices}</small></span>${CHEVRON}</button>
@@ -3712,6 +3725,15 @@ function renderShop(state=marketState()){
 }
 function buyTenPull(button){
   const state=marketState(),id=button.dataset.shop;
+  // 前世回忆包 / 同名之缘包: single packs, bought straight into the tray (they ask for a name when torn)
+  if(id==='past'||id==='namesake'){
+    const cost=E.SHOP.namePack;
+    if((save.stardust??0)<cost)return;
+    addShopPack(id+':1',cost);
+    save.currentPack=id+':1';
+    storeSave();sfx('claim');checkTrophies();renderMarket(state);
+    return;
+  }
   let key=SHOP_RANDOM;
   if(id.startsWith('work:')){
     const w=Number(id.slice(5));
@@ -4521,8 +4543,14 @@ levelDialog.addEventListener('click',event=>{
 });
 function showOdds(){
   sfx('nav');
-  const now=E.levelOdds(save.level.lv);
+  const now=E.levelOdds(save.level.lv),left=E.pityLeft(save.gacha);
   openDialog('抽卡几率',`<p class="odds-sub">${save.level.lv} 级 · 升级后提升，越往后涨得越慢</p><div class="odds odds-lv"><div class="odds-head"><span></span><span>现在</span><span>上限</span></div>${RARITIES.map((r,i)=>`<div class="odds-row"><span class="rarity ${r.key}">${r.key}</span><b>${oddsPct(now,i)}</b><span class="odds-cap">${oddsPct(E.ODDS_LIMIT,i)}</span></div>`).join('')}</div>
+    <p class="odds-sub">保底</p><div class="odds pity-rows">
+      <div class="odds-row"><span class="rarity SR">SR</span><span>${E.PITY.sr} 抽内必出 SR 或以上</span><b>还差 ${left.sr} 抽</b></div>
+      <div class="odds-row"><span class="rarity SSR">SSR</span><span>${E.PITY.ssr} 抽内必出 SSR 或以上</span><b>还差 ${left.ssr} 抽</b></div>
+      <div class="odds-row"><span class="rarity UR">UR</span><span>${save.gacha.urSeen?`每 ${E.PITY.ur} 抽必出 UR`:`首张 UR ${E.PITY.urFirst} 抽内必出`}</span><b>还差 ${left.ur} 抽</b></div>
+      <div class="odds-row"><span class="rarity SSR">十连</span><span>十连必出 1 张 SSR 或以上</span><b>每包</b></div>
+    </div>
     <p class="odds-note">注意：清理浏览器记录可能会导致游戏进度丢失！</p>`);
 }
 byId('levelInfo').addEventListener('click',showOdds);

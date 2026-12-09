@@ -32,7 +32,7 @@ const TEN_PULL_COST=100;
 const TEN=10;
 // The 星辰 shop: random and rotating work ten-pulls at 100, a work of the player's choice at 150, and a card the player
 // does not have yet bought outright (SR 150 / SSR 400 / UR 1,200; N and R are not for sale).
-const SHOP=Object.freeze({random:TEN_PULL_COST,shelfWork:TEN_PULL_COST,pickWork:150,card:Object.freeze([0,0,150,400,1200])});
+const SHOP=Object.freeze({random:TEN_PULL_COST,shelfWork:TEN_PULL_COST,pickWork:150,namePack:30,card:Object.freeze([0,0,150,400,1200])});
 const cardPrice=tier=>SHOP.card[tier]||0;
 // The packs the shop sells: `base:10` (random) and `work:10:<work>`. Nothing else gives these keys.
 const isStardustPack=key=>key==='base:10'||String(key).startsWith('work:10:');
@@ -48,16 +48,61 @@ function weighted(weights,rng){
 }
 // A pack's tier weights. `kindWeights` are the pack's original weights: a 0 there drops the tier (a rare pack has no N).
 // `present` says which tiers the pack's cards have; tiers it lacks are dropped too, so the rest keep the level odds'
-// proportions and a work pack only gives that work's characters. Only a pack with none of its kind's tiers keeps its
-// kind's weights (the draw then gives the pack's highest tier). `odds` are levelOdds(the player's level).
-function packWeights(kindWeights,present,odds=levelOdds(1)){
+// proportions and a work pack only gives that work's characters. `floor` is a forced lowest tier (a pity or the
+// ten-pull rule): when the pack has a tier at or above it, the odds below it drop out. `odds` are levelOdds(level).
+function packWeights(kindWeights,present,floor=0,odds=levelOdds(1)){
   const own=odds.map((p,t)=>kindWeights[t]>0?p:0);
   if(!present)return own;
   const there=own.map((w,t)=>present[t]?w:0);
-  return there.some(w=>w>0)?there:own;
+  return there.some((w,t)=>w>0&&t>=floor)?there:own;
 }
-// Roll a tier from a weight list.
-const rollTier=(weights,rng=Math.random)=>weighted(weights,rng);
+// A forced tier the pack does not have becomes the pack's highest tier below it (the ten-pull rule then pays with the
+// pack's own best card instead of a rarer one), or the floor itself when the pack has nothing below.
+function packFloor(floor,present){
+  if(!floor||!present||present[floor])return floor;
+  const below=present.slice(0,floor).findLastIndex(Boolean);
+  return below<0?floor:below;
+}
+// Roll a tier at or above `floor`; the tiers above keep their weights (a forced SSR splits between SSR and UR).
+function rollTier(weights,floor=0,rng=Math.random,odds=levelOdds(1)){
+  if(floor>=4)return 4;
+  let w=weights.map((x,t)=>t>=floor?x:0);
+  if(!w.some(x=>x>0))w=odds.map((x,t)=>t>=floor?x:0);
+  return weighted(w,rng);
+}
+/* 保底: an SR or better within 10 draws, an SSR or better within 50, a UR within 50 before the first one and 80 after
+   (the UR pity was 100 / 150 earlier; it is shortened here). The counters live in the save (`gacha`). */
+const PITY=Object.freeze({sr:10,ssr:50,urFirst:50,ur:80});
+const newPity=()=>({sr:0,ssr:0,ur:0,urSeen:false});
+const count=v=>Number.isSafeInteger(v)&&v>=0?v:0;
+const urLimit=p=>p.urSeen?PITY.ur:PITY.urFirst;
+// Pity counters from a save. A save from before them starts every counter at 0; `ownsUr` marks a player who already
+// pulled a UR, so the later UR pity applies. A counter never passes its pity (it waits one short of it).
+function readPity(raw,ownsUr=false){
+  const p=raw&&typeof raw==='object'?raw:{},urSeen=p.urSeen===true||!!ownsUr;
+  return {sr:Math.min(count(p.sr),PITY.sr-1),ssr:Math.min(count(p.ssr),PITY.ssr-1),ur:Math.min(count(p.ur),urLimit({urSeen})-1),urSeen};
+}
+// The lowest tier the next draw must reach (0 when none is due). A pity fires only in a pack that holds its tier or a
+// better one (`present` = the tiers the pack has, null = all): otherwise it waits, one draw short, and fires on the
+// first draw from a pack that can pay it. The ten-pull rule raises the floor to SSR for the last card of a ten-pull
+// that has no SSR yet.
+function pityFloor(p,tenPull=null,present=null){
+  const has=t=>!present||present[t];
+  if(p.ur+1>=urLimit(p)&&(!present||present[4]))return 4;
+  if(p.ssr+1>=PITY.ssr&&has(3))return 3;
+  if(tenPull&&tenPull.index===TEN-1&&tenPull.best<3)return 3;
+  if(p.sr+1>=PITY.sr&&has(2))return 2;
+  return 0;
+}
+// Count one card into the pity counters; a tier resets its own counter and every one below it.
+function advancePity(p,tier){
+  p.sr=tier>=2?0:Math.min(p.sr+1,PITY.sr-1);
+  p.ssr=tier>=3?0:Math.min(p.ssr+1,PITY.ssr-1);
+  if(tier>=4){p.ur=0;p.urSeen=true;}else p.ur=Math.min(p.ur+1,urLimit(p)-1);
+  return p;
+}
+// How many draws are left until each pity fires (1 = the next draw).
+const pityLeft=p=>({sr:Math.max(1,PITY.sr-p.sr),ssr:Math.max(1,PITY.ssr-p.ssr),ur:Math.max(1,urLimit(p)-p.ur)});
 // Collecting one card into a player's state ({keys, dupes, stardust}): a new card joins the collection, one already
 // owned turns into 星辰. Returns the 星辰 it gave (0 for a new card).
 function collect(state,key,tier){
@@ -77,6 +122,6 @@ function cardDeal({tier,owned,balance}){
   return {ok:true,cost};
 }
 
-return {ODDS_START,ODDS_LIMIT,ODDS_K,levelOdds,NAME_PACK_WEIGHTS,STARDUST,TEN_PULL_COST,TEN,SHOP,weighted,packWeights,rollTier,
+return {ODDS_START,ODDS_LIMIT,ODDS_K,levelOdds,NAME_PACK_WEIGHTS,STARDUST,TEN_PULL_COST,TEN,SHOP,weighted,packWeights,packFloor,rollTier,PITY,newPity,readPity,pityFloor,advancePity,pityLeft,
   stardustFor,cardPrice,isStardustPack,packGivesExp,collect,cardDeal};
 });

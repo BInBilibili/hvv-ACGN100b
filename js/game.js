@@ -1165,7 +1165,7 @@ function migratePool(raw){
 }
 const LEGACY_KINDS=new Set(AnimePool.COUNTRY_KEYS.flatMap(k=>[k,k+'Rare'])); // still count for the 尝鲜 trophy
 function load(){
-  const fresh={pool:ANIME.poolTag,keys:[],favorites:[],pending:null,draws:0,sound:true,guideSeen:false,packs:{'base:1':BASE_START},baseLimited:true,chests:0,stardust:0,dupes:{},currentPack:'base:1',market:null,gifted:[],bought:[],shopPicks:[],pastLives:{},nameOverrides:{},freeUsed:[],giftDay:null,trophy:null,level:{lv:1,charge:0},parked:{},tenMode:'quick',newsSeen:'',gacha:E.newPity()};
+  const fresh={pool:ANIME.poolTag,keys:[],favorites:[],pending:null,draws:0,sound:true,guideSeen:false,packs:{'base:1':BASE_START},baseLimited:true,chests:0,stardust:0,dupes:{},currentPack:'base:1',market:null,gifted:[],bought:[],shopPicks:[],pastLives:{},nameOverrides:{},freeUsed:[],giftDay:null,trophy:null,level:{lv:1,charge:0},parked:{},tenMode:'quick',newsSeen:'',gacha:E.newPity(),allOpenUsed:false};
   try{
     const raw=JSON.parse(localStorage.getItem(STORE));
     if(!raw)return fresh;
@@ -1200,7 +1200,7 @@ function load(){
     let pending=readPending(raw.pending);
     const parked=Object.fromEntries(Object.entries(raw.parked&&typeof raw.parked==='object'?raw.parked:{}).filter(([k])=>validPackKey(k)).map(([k,p])=>[k,readPending(p)]).filter(([,p])=>p).slice(0,80));
     if(pending&&!pending.rest&&packCards(pending.pack)<=1)pending.rest=[];
-    return {pool:ANIME.poolTag,keys,favorites,pending,draws:Number.isSafeInteger(raw.draws)&&raw.draws>=0?raw.draws:0,sound:raw.sound!==false,guideSeen:raw.guideSeen===true,packs,currentPack,market,gifted,bought,shopPicks,pastLives,nameOverrides,freeUsed,giftDay,trophy,level,parked,baseLimited:true,chests:Number.isSafeInteger(raw.chests)&&raw.chests>=0?raw.chests:0,stardust,dupes,tenMode:raw.tenMode==='single'?'single':'quick',newsSeen:typeof raw.newsSeen==='string'?raw.newsSeen.slice(0,20):'',gacha:E.readPity(raw.gacha,keys.some(key=>ANIME.card(key)?.tier===4))};
+    return {pool:ANIME.poolTag,keys,favorites,pending,draws:Number.isSafeInteger(raw.draws)&&raw.draws>=0?raw.draws:0,sound:raw.sound!==false,guideSeen:raw.guideSeen===true,packs,currentPack,market,gifted,bought,shopPicks,pastLives,nameOverrides,freeUsed,giftDay,trophy,level,parked,baseLimited:true,chests:Number.isSafeInteger(raw.chests)&&raw.chests>=0?raw.chests:0,stardust,dupes,tenMode:raw.tenMode==='single'?'single':'quick',newsSeen:typeof raw.newsSeen==='string'?raw.newsSeen.slice(0,20):'',gacha:E.readPity(raw.gacha,keys.some(key=>ANIME.card(key)?.tier===4)),allOpenUsed:raw.allOpenUsed===true};
   }catch{
     storageIssue=true;
     return fresh;
@@ -2226,7 +2226,7 @@ function renderPerson(p,source,animate=false,gain=0){
   if(reveal&&p.tier)prepareCardBackArt(p.tier);
   mountArt(card);
   fillSummary(card,p);
-  byId('resultBackLabel').textContent=source==='binder'?'返回图鉴':source==='gift'?'返回':source==='grid'?(ten?.summary?'返回连开结果':'返回十连'):source==='shop'?'返回商店':'返回开包';
+  byId('resultBackLabel').textContent=source==='binder'?'返回图鉴':source==='gift'?'返回':source==='grid'?(ten?.summary?'返回结果':'返回十连'):source==='shop'?'返回商店':'返回开包';
   updateAgain(source);
   ctaRow.hidden=source==='binder'||source==='gift'||source==='grid'||source==='shop';
   byId('shareRow').hidden=source!=='binder';
@@ -3090,7 +3090,7 @@ function renderTen(){
   mountArt(tenCards);
   // each tile wears its own tier's back, painted once per tier and cached
   for(const tier of new Set(ten.cards.map(p=>p.tier)))cardBackUrl(BACK_OF_TIER[tier],TEN_BACK_RATIO).then(url=>{if(url)tenCards.style.setProperty('--tc-back-'+tier,url);});
-  byId('tenTitle').textContent=ten.summary?'连开结果':ten.run?`连开 ${ten.run.next} / ${ten.run.rounds.length}`:packKind(ten.pack).name+(ten.base?'十连':'');
+  byId('tenTitle').textContent=ten.summary?(ten.summary.title||'连开结果'):ten.run?`连开 ${ten.run.next} / ${ten.run.rounds.length}`:packKind(ten.pack).name+(ten.base?'十连':'');
   gridView.classList.toggle('ten-summary',!!ten.summary);
   const sum=byId('runSum');sum.hidden=!ten.summary;sum.innerHTML=ten.summary?multiSumMarkup(ten.summary):'';
   tenButtons();
@@ -3488,24 +3488,47 @@ baseTenButton.addEventListener('click',event=>{event.stopPropagation();sfx('nav'
    during the run (a level's chest) are left for later: they only come when the player opens the chest. */
 // var and function declarations: prepareNext and renderPile can run before this point while the page starts
 var multiButton=byId('multiOpen'),multi=null,MULTI_TILES=60;
-// 连开: the button only appears from MULTI_MIN packs, so a two-pack tray does not grow a button nobody needs.
-const MULTI_MIN=10;
+// 全开: the button appears from MULTI_MIN packs (upstream shows it from 2 on).
+const MULTI_MIN=2;
+const ALL_OPEN_MAX=500; // 一次最多开这么多包（上游同值）
 function multiPacks(){return ownedPacks().filter(key=>!ANIME.isNamePack(key)&&shownCount(key)>0);}
 function multiTotal(){return multiPacks().reduce((n,key)=>n+shownCount(key),0);}
 function renderMulti(){if(multiButton)multiButton.hidden=multiTotal()<MULTI_MIN;}
+// 全开要收费：第一次免费，之后每包 1 星辰，一次最多收 E.ALL_OPEN_CAP（anime-economy.js allOpenPlan）
+const allPlan=()=>E.allOpenPlan(multiTotal(),save.stardust??0,!save.allOpenUsed);
 function multiReady(){return !opening&&!swapping&&!grip&&progress===0&&levelDialog.hidden&&screen==='home'&&!chestBusy&&multiTotal()>=2;}
 multiButton.addEventListener('click',event=>{
   event.stopPropagation();
   if(!multiReady()||dialog.open)return;
   sfx('nav');
-  startMulti(multiTotal()); // 一键：直接全部开完，不再弹「开 10 / 开 50 / 全部」的选项
+  const n=multiTotal(),plan=allPlan(),free=!save.allOpenUsed;
+  const notes=[
+    free?'第一次全开免费；之后每包 1 星辰，一次最多收 '+E.ALL_OPEN_CAP+' 星辰':'每包 1 星辰，一次最多收 '+E.ALL_OPEN_CAP+' 星辰',
+    '和手撕一样加经验、掉宝箱；宝箱留给你自己开',
+  ];
+  if(n>ALL_OPEN_MAX)notes.push(`一次最多开 ${ALL_OPEN_MAX} 包，剩下的下次再开`);
+  else if(plan.packs<n&&plan.packs>0)notes.unshift(`星辰只够开 ${number(plan.packs)} 包，剩下的留到下次`);
+  if(!plan.packs)notes.unshift('星辰不够：每包 1 星辰');
+  if(ownedPacks().some(key=>ANIME.isNamePack(key)&&shownCount(key)>0))notes.push('名字包不参与全开');
+  const label=plan.cost?`花 ${number(plan.cost)} 星辰，开 ${number(plan.packs)} 包`:`免费开 ${number(plan.packs)} 包`;
+  const go=plan.packs?`<div class="share-actions"><button type="button" class="claim" data-all-go>${label}</button></div>`:'';
+  openDialog('全开',`<p class="gift-lead">能全开的包一共 ${number(n)} 包</p>${go}${notes.map(t=>`<p class="quick-note">${t}</p>`).join('')}`);
 });
-function startMulti(limit){
+dialog.addEventListener('click',event=>{
+  if(!event.target.closest('[data-all-go]'))return;
+  const plan=allPlan();
+  dialog.close();
+  if(!plan.packs)return;
+  startMulti(plan.packs,plan.cost);
+});
+function startMulti(limit,cost=0){
   limit=Math.min(Math.floor(limit)||0,multiTotal()); // never more than what the tray actually holds
   if(!multiReady()||!(limit>0))return;
+  if(cost>0){if((save.stardust??0)<cost)return;save.stardust-=cost;}
+  save.allOpenUsed=true; // the first run is free, afterwards the fee above applies
   dismissGuide();cancelTearFrame();tenChain=null;
   levelFrom??=levelShown.lv; // the level-up window shows the whole climb once the player is home
-  const sum={packs:0,tiers:[0,0,0,0,0],fresh:[0,0,0,0,0],stardust:0,lv:[save.level.lv,0],chests:save.chests??0};
+  const sum={title:'全开',packs:0,tiers:[0,0,0,0,0],fresh:[0,0,0,0,0],stardust:0,spent:cost,lv:[save.level.lv,0],chests:save.chests??0};
   const cards=[],gains=[];
   for(const key of multiPacks()){
     let left=Math.min(shownCount(key),limit-sum.packs);
@@ -3557,8 +3580,7 @@ function multiSummary(){
 function multiSumMarkup(s){
   const total=s.tiers.reduce((a,b)=>a+b,0);
   const tiers=[4,3,2,1,0].filter(t=>s.tiers[t]||t>=3).map(t=>`<span class="rs-tier"><span class="rarity ${RARITIES[t].key}">${RARITIES[t].key}</span><b>${number(s.tiers[t])}</b>${s.fresh[t]?`<i>新 ${number(s.fresh[t])}</i>`:''}</span>`).join('');
-  const more=[`星辰 +${number(s.stardust)}`];
-  if(s.lv[1]>s.lv[0])more.push(`升到 ${s.lv[1]} 级`,`宝箱 +${s.chests}`);
+  const more=[s.spent?`花了 ${number(s.spent)} 星辰`:'免费',`重复的卡换回 ${number(s.stardust)} 星辰`];
   return `<p class="rs-lead">开了 <b>${number(s.packs)}</b> 包 · ${number(total)} 张卡</p><div class="rs-tiers">${tiers}</div><p class="rs-more">${more.join(' · ')}</p>${s.more?`<p class="rs-note">另有 ${number(s.more)} 张新卡已收进图鉴</p>`:''}`;
 }
 

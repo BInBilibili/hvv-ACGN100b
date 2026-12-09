@@ -72,6 +72,14 @@ function rollTier(weights,floor=0,rng=Math.random,odds=levelOdds(1)){
 }
 /* 保底: an SR or better within 10 draws, an SSR or better within 50, a UR within 50 before the first one and 80 after
    (the UR pity was 100 / 150 earlier; it is shortened here). The counters live in the save (`gacha`). */
+// 全开：第一次免费，之后每包 1 星辰，一次最多收 ALL_OPEN_CAP；一次最多开 ALL_OPEN_MAX 包（同上游）
+const ALL_OPEN_CAP=20,ALL_OPEN_MAX=500;
+function allOpenPlan(n,balance,free=false){
+  const packs=Math.min(n,ALL_OPEN_MAX);
+  if(free)return {packs,cost:0};
+  if(balance>=Math.min(packs,ALL_OPEN_CAP))return {packs,cost:Math.min(packs,ALL_OPEN_CAP)};
+  return {packs:Math.max(0,balance),cost:Math.max(0,balance)};
+}
 const PITY=Object.freeze({sr:10,ssr:50,urFirst:50,ur:80});
 const newPity=()=>({sr:0,ssr:0,ur:0,urSeen:false});
 const count=v=>Number.isSafeInteger(v)&&v>=0?v:0;
@@ -122,6 +130,6 @@ function cardDeal({tier,owned,balance}){
   return {ok:true,cost};
 }
 
-return {ODDS_START,ODDS_LIMIT,ODDS_K,levelOdds,NAME_PACK_WEIGHTS,STARDUST,TEN_PULL_COST,TEN,SHOP,weighted,packWeights,packFloor,rollTier,PITY,newPity,readPity,pityFloor,advancePity,pityLeft,
+return {ODDS_START,ODDS_LIMIT,ODDS_K,levelOdds,NAME_PACK_WEIGHTS,STARDUST,ALL_OPEN_CAP,ALL_OPEN_MAX,allOpenPlan,TEN_PULL_COST,TEN,SHOP,weighted,packWeights,packFloor,rollTier,PITY,newPity,readPity,pityFloor,advancePity,pityLeft,
   stardustFor,cardPrice,isStardustPack,packGivesExp,collect,cardDeal};
 });

@@ -3544,11 +3544,10 @@ function startMulti(limit){
   if(!save.packs[save.currentPack])save.currentPack=ownedPacks().find(key=>!isKept(key))??ownedPacks()[0]??BASE_PACK;
   sum.lv[1]=save.level.lv;sum.chests=(save.chests??0)-sum.chests;
   storeSave();counters();shownFromSave();renderLevel();syncCurrentPack();
-  const rounds=[];
-  for(let i=0;i<cards.length;i+=E.TEN)rounds.push({cards:cards.slice(i,i+E.TEN),gains:gains.slice(i,i+E.TEN)});
-  multi={rounds,next:0,cards,gains,sum};
+  // 直接出汇总，不播放逐轮翻牌（上游全开也是直接给结果页）
+  multi={rounds:[],next:0,cards,gains,sum};
   sfx('charge');
-  multiNext();
+  multiSummary();
 }
 function multiNext(){
   const m=multi;if(!m)return;

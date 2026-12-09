@@ -2620,7 +2620,7 @@ byId('binderList').addEventListener('click',event=>{
   const jump=event.target.closest('[data-pick-jump]');
   if(!jump)return;
   sfx('nav');
-  show('market');
+  if(screen!=='market')openMarket(); // 走正常入口：先渲染货架，否则市场是空白
   openPicker('cards',jump.dataset.pickJump||'');
 });
 function updateBinderCount(){

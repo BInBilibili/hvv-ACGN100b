@@ -5468,9 +5468,9 @@ function showSettings(){
   const s=readSettings(),id=settingsSample();
   const option=(style,label)=>`<button type="button" class="ur-art-option" data-ur-art="${style}" aria-pressed="${(style==='ai')===s.urArt}"><img src="${style==='ai'?`assets/cards/${id}.webp`:`assets/ur-bgm/${id}.webp`}" alt="" decoding="async"><span>${label}</span></button>`;
   openDialog('设置',`<div class="settings-list">
-    <div class="setting-block"><p class="setting-name">UR 卡面</p><div class="ur-art-options" role="group" aria-label="UR 卡面">${option('bgm','原图')}${option('ai','AI 图')}</div></div>
+    <div class="setting-row"><p class="setting-name">UR 卡面</p><div class="ur-art-options" role="group" aria-label="UR 卡面">${option('bgm','原图')}${option('ai','AI 图')}</div></div>
     <div class="setting-row"><p class="setting-name">全开演出</p><div class="setting-seg" role="group" aria-label="全开演出"><button type="button" data-all-show="true" aria-pressed="${s.allOpenPlay?'true':'false'}">播放</button><button type="button" data-all-show="false" aria-pressed="${s.allOpenPlay?'false':'true'}">直接看结果</button></div><p class="setting-note">播放时 SSR、UR 先扣着，点一下揭晓</p></div>
-    <label class="setting-row"><span class="setting-text"><b>严格人气决定稀有度</b><small>按人气名次重排：前 ${number(ANIME.tierSize(4))} 名 UR，接着 ${number(ANIME.tierSize(3))} 名 SSR、${number(ANIME.tierSize(2))} 名 SR、${number(ANIME.tierSize(1))} 名 R，其余 ${number(ANIME.tierSize(0))} 名 N</small></span><input type="checkbox" class="setting-switch" id="settingStrictTiers" ${s.strictTiers?'checked':''}></label>
+    <label class="setting-toggle-row"><span class="setting-text"><b>严格人气决定稀有度</b><small>按人气名次重排：前 ${number(ANIME.tierSize(4))} 名 UR，接着 ${number(ANIME.tierSize(3))} 名 SSR、${number(ANIME.tierSize(2))} 名 SR、${number(ANIME.tierSize(1))} 名 R，其余 ${number(ANIME.tierSize(0))} 名 N</small></span><input type="checkbox" class="setting-switch" id="settingStrictTiers" ${s.strictTiers?'checked':''}></label>
   </div>`);
 }
 byId('settingsButton').addEventListener('click',()=>{sfx('nav');showSettings();});

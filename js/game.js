@@ -3944,7 +3944,7 @@ function shopPackPrice(pack){
   if(pack===SHOP_RANDOM)return E.SHOP.random;
   if(!pack.startsWith('work:10:'))return 0;
   const w=Number(pack.slice(8));
-  if(save.shopPicks?.includes(pack))return ANIME.isWorkCandidate(w)?E.SHOP.pickWork:0;
+  if(save.shopPicks?.includes(pack))return ANIME.isWorkCandidate(w)?pickWorkCost(w):0; // 只有 N、R 的作品 30
   return (marketState().works??[]).includes(w)?E.SHOP.shelfWork:0;
 }
 // Pays for a ten-pull and puts it with the player's packs. `picked`: bought as 自选 (再来十连 then charges that price).

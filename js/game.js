@@ -5355,7 +5355,7 @@ const newsUrl=()=>'data/news.json'+(window.ANIME_VERSION?`?v=${encodeURIComponen
 const loadNews=()=>newsNotes?Promise.resolve(newsNotes):fetch(newsUrl()).then(r=>r.ok?r.json():{notes:[]}).then(d=>newsNotes=Array.isArray(d?.notes)?d.notes:[]).catch(()=>[]);
 function showNews(back=null){
   loadNews().then(notes=>{
-    const body=notes.length?notes.slice(0,6).map(note=>`<section class="news-note"><h3>${safe(note.date??note.id)}</h3><ul>${(note.items??[]).map(item=>`<li>${safe(item)}</li>`).join('')}</ul></section>`).join(''):'<p>暂无公告</p>';
+    const body=notes.length?notes.map(note=>`<section class="news-note"><h3>${safe(note.date??note.id)}</h3><ul>${(note.items??[]).map(item=>`<li>${safe(item)}</li>`).join('')}</ul></section>`).join(''):'<p>暂无公告</p>';
     openDialog('更新日志',`<p class="news-note-warn">注：内网的代码与原版不完全一致，请注意甄别</p><div class="news-list">${body}</div>`,back);
     if(notes[0]?.id&&save.newsSeen!==notes[0].id){save.newsSeen=notes[0].id;storeSave();}
   });

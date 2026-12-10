@@ -1231,6 +1231,7 @@ const shapes={
   info:'<circle cx="12" cy="12" r="9"/><path d="M12 10.300v5.200m0-8.100h.010"/>',
   moon:'<path d="M19.500 14.600A7.800 7.800 0 0 1 9.400 4.500a7.800 7.800 0 1 0 10.100 10.100Z"/>',
   sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2.800v2m0 14.400v2M2.800 12h2m14.400 0h2M5.500 5.500l1.400 1.400m10.200 10.200 1.400 1.400m0-13-1.400 1.400M6.900 17.100l-1.400 1.400"/>',
+  news: '<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0M12 3v2"/>',
   gear:'<circle cx="12" cy="12" r="3.200"/><path d="M19.400 13.400a7.700 7.700 0 0 0 0-2.800l2-1.500-2-3.400-2.400 1a7.700 7.700 0 0 0-2.400-1.400L14.300 2.700h-4.600l-.300 2.600A7.700 7.700 0 0 0 7 6.700l-2.400-1-2 3.400 2 1.500a7.700 7.700 0 0 0 0 2.800l-2 1.500 2 3.400 2.400-1a7.700 7.700 0 0 0 2.400 1.400l.300 2.600h4.600l.300-2.600a7.700 7.700 0 0 0 2.400-1.400l2.400 1 2-3.400Z"/>',
 };
 const icon=name=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${shapes[name]}</svg>`;
@@ -5355,22 +5356,14 @@ const loadNews=()=>newsNotes?Promise.resolve(newsNotes):fetch(newsUrl()).then(r=
 function showNews(back=null){
   loadNews().then(notes=>{
     const body=notes.length?notes.slice(0,6).map(note=>`<section class="news-note"><h3>${safe(note.date??note.id)}</h3><ul>${(note.items??[]).map(item=>`<li>${safe(item)}</li>`).join('')}</ul></section>`).join(''):'<p>暂无公告</p>';
-    openDialog('更新公告',`<div class="news-list">${body}</div>`,back);
+    openDialog('更新日志',`<p class="news-note-warn">注：内网的代码与原版不完全一致，请注意甄别</p><div class="news-list">${body}</div>`,back);
     if(notes[0]?.id&&save.newsSeen!==notes[0].id){save.newsSeen=notes[0].id;storeSave();}
   });
 }
 dialog.addEventListener('click',event=>{if(!event.target.closest('[data-news]'))return;sfx('nav');showNews(showAbout);});
-loadNews().then(notes=>{
-  const latest=notes[0]?.id;if(!latest||save.newsSeen===latest)return;
-  if(!save.guideSeen&&!save.draws){save.newsSeen=latest;storeSave();return;} // a new player starts with the game, not the notes
-  let tries=0;
-  const attempt=()=>{
-    if(save.newsSeen===latest)return;
-    if(screen==='home'&&!dialog.open&&levelDialog.hidden&&!opening&&!chestBusy){showNews();return;}
-    if(++tries<40)setTimeout(attempt,3000);
-  };
-  setTimeout(attempt,1500);
-});
+
+byId('newsButton').innerHTML=icon('news');
+byId('newsButton').addEventListener('click',()=>{sfx('nav');showNews();});
 byId('aboutButton').addEventListener('click',()=>{
   sfx('nav');
   showAbout();

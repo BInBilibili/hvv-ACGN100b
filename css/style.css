@@ -1987,3 +1987,9 @@ html.dialog-open,html.dialog-open body{overflow:hidden}
 dialog{overscroll-behavior:contain}
 /* 弹窗打开时锁住真正的滚动容器 */
 html.dialog-open #frame>main{overflow-y:hidden}
+
+/* 更新日志顶部的说明 + 作者 B 站图标 */
+.news-note-warn{margin:0 0 14px;padding:10px 12px;border-radius:12px;background:var(--accent-soft);color:var(--accent-text);font-size:12px;font-weight:650;line-height:1.6}
+a.bili-link{display:inline-grid;place-items:center;text-decoration:none;color:var(--dim)}
+a.bili-link svg{width:18px;height:18px}
+a.bili-link:hover{color:var(--accent-text)}

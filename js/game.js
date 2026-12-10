@@ -2029,6 +2029,9 @@ let grip=null,clickBlocked=false;
 const mainViewport=document.querySelector('#frame>main'),sharedDock=byId('sharedDock');
 // 弹窗打开时，滚轮/触摸不许滚后面的页面（真正的滚动容器是 #frame>main）
 const blockScrollerWhileDialog=event=>{if(dialog.open)event.preventDefault();};
+// 兜底：弹窗开着时任何滚动都立刻还原（Chrome 对 overflow:hidden 的容器仍可能用滚轮滚一点）
+let lockedPageScroll=0;
+const freezePageScroll=()=>{if(dialog.open&&mainViewport.scrollTop!==lockedPageScroll)mainViewport.scrollTop=lockedPageScroll;};
 const tabIds={home:'homeButton',binder:'binderButton',trophy:'trophyButton',market:'marketButton'};
 const tabScroll={home:0,binder:0,trophy:0,market:0};
 function updateSharedDock(target){
@@ -2812,7 +2815,8 @@ function openDialog(title,html,back=null){
   if(!dialog.open){
     returnFocus=document.activeElement;
     dialog.showModal();
-    document.documentElement.classList.add('dialog-open'); // 弹窗打开时锁住后面的页面
+    lockedPageScroll=mainViewport.scrollTop;
+document.documentElement.classList.add('dialog-open'); // 弹窗打开时锁住后面的页面
     heading.focus({preventScroll:true});
     sfx('sheet');
   }
@@ -3221,6 +3225,7 @@ dialog.addEventListener('click',event=>{
 dialog.addEventListener('click',event=>{const tag=event.target.closest('#dialogBody [data-ability]');if(tag){const fromList=!!event.target.closest('.all-tags');abilityDetails(Number(tag.dataset.ability),fromList?allTags:null);}});
 // A detail opened from the full talent list steps back to the list instead of closing.
 dialog.addEventListener('cancel',event=>{if(dialogBack){event.preventDefault();const back=dialogBack;dialogBack=null;back();}});
+mainViewport.addEventListener('scroll',freezePageScroll,{passive:true});
 mainViewport.addEventListener('wheel',blockScrollerWhileDialog,{passive:false});
 mainViewport.addEventListener('touchmove',blockScrollerWhileDialog,{passive:false});
 dialog.addEventListener('close',()=>{document.documentElement.classList.remove('dialog-open');if(returnFocus?.isConnected)returnFocus.focus({preventScroll:true});});
@@ -5627,6 +5632,7 @@ function screenScroller(){
 }
 document.addEventListener('wheel',event=>{
   if(event.defaultPrevented||event.ctrlKey)return; // Ctrl+wheel is the browser's own zoom
+  if(dialog.open)return; // 弹窗打开时不要把滚轮转发给后面的页面
   const scroller=screenScroller();
   if(!scroller)return;
   // When the pointer is already inside the element that scrolls this screen, the browser does it; anything else

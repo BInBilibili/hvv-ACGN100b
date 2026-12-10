@@ -5345,7 +5345,7 @@ const ABOUT_INFO={title:'说明',
       '原版：<a href="https://ani.linxy.dev/" target="_blank" rel="noopener">ani.linxy.dev</a>']};
 function showAbout(){
   const info=ABOUT_INFO;
-  openDialog(info.title,`<div class="share-actions about-news"><button type="button" class="claim" data-news>更新公告</button></div>`+info.body.map(line=>`<p>${line}</p>`).join(''));
+  openDialog(info.title,info.body.map(line=>`<p>${line}</p>`).join(''));
 }
 /* ---------- 更新公告 ----------
    data/news.json holds the notes, newest first ({id, date, items}). A player who has not seen the newest one gets it
@@ -5360,7 +5360,6 @@ function showNews(back=null){
     if(notes[0]?.id&&save.newsSeen!==notes[0].id){save.newsSeen=notes[0].id;storeSave();}
   });
 }
-dialog.addEventListener('click',event=>{if(!event.target.closest('[data-news]'))return;sfx('nav');showNews(showAbout);});
 
 byId('newsButton').innerHTML=icon('news');
 byId('newsButton').addEventListener('click',()=>{sfx('nav');showNews();});
